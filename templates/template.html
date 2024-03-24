@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <style>
+        body {
+            height:297mm;
+            width:210mm;
+            margin-left:auto;
+            margin-right:auto;
+        }
+
+        html {
+            font-family: Arial, sans-serif;
+            font-size: 18px;
+        }
+
+        .double-column:after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+        table {
+            border: 1px solid;
+            border-collapse: collapse;
+            width: 100%;
+            text-align: left;
+        }
+        th, td {
+            padding: 5px;
+        }
+        thead {
+            background-color: black;
+            color: white;
+        }
+        p {
+            line-height: 15px;   /* within paragraph */
+            margin-bottom: 15px; /* between paragraphs */
+        }
+    </style>
+</head>
+<body>
+<div class="double-column">
+    <div style="float:left">
+        <p><b>{{ employer_company_name }}</b></p>
+        <p>{{ employer_name }}</p>
+        <p>{{ employer_address }}</p>
+        <p>{{ employer_address_second_line }}</p>
+    </div>
+    <div style="float:right">
+        <br>
+        <p>{{ employee_full_name }}</p>
+        <p>{{ employee_address }}</p>
+        <p>{{ employee_address_second_line }}</p>
+        <p>{{ employee_email }}</p>
+        <p>{{ employee_vat_number }}</p>
+    </div>
+</div>
+<br><br><br><br><br><br><br><br>
+<p><b>Invoice</b></p>
+<div class="double-column">
+    <div style="float:left">
+        Invoice ID: {{ invoice_id }}
+    </div>
+    <div style="float:right">
+        Invoice date:{{ invoice_date }}
+    </div>
+</div>
+<br>
+<div>
+    <table>
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Service</th>
+                <th>Duration</th>
+                <th>Quantity</th>
+                <th>Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1</td>
+                <td>IT Consulting</td>
+                <td>{{ start_date }} - {{ end_date }}</td>
+                <td>1</td>
+                <td>EUR {{ salary }}</td>
+            </tr>
+            {% for reimbursement in reimbursements %}
+            <tr>
+                <td>{{ loop.index+1 }}</td></td>
+                <td>{{ reimbursement.name }}</td>
+                <td></td>
+                <td></td>
+                <td>EUR {{ reimbursement.amount }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div style="text-align: right;">
+    <p>Subtotal</p>
+    <p>VAT (0.0%): 0</p>
+    <h2><b>Total (EUR): {{ total }}</b></h2>
+</div>
+<hr>
+<div>
+    <p>Payment:</p>
+    <p>Receiver: {{ employee_full_name }} </p>
+    <p>Bank name: {{ employee_bank_name }} </p>
+    <p>Country: {{ employee_country}}</p>
+    <p>IBAN: <span style="font-family: Verdana, sans-serif;">{{ employee_bank_iban }}</span></p>
+    <p>SWIFT/BIC: <span style="font-family: Verdana, sans-serif;">{{ employee_bank_bic }}</span></p>
+</div>
+</body>
+</html>

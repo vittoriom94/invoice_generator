@@ -1,0 +1,7 @@
+jinja2
+pdfkit
+schedule
+fastapi
+pydantic
+requests
+uvicorn

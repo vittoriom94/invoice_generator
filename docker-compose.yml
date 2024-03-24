@@ -1,0 +1,13 @@
+# Generate docker compose example for python
+version: '3.7'
+services:
+    invoice_generator:
+        build: .
+        env_file:
+            - .env
+        environment:
+            - WKHTMLTOPDF_PATH=/usr/bin/wkhtmltopdf
+        volumes:
+            - ./invoices:/app/invoices
+        ports:
+            - "5000:5000"

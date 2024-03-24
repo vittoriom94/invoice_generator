@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Form Example</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.0.3/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+    .success {
+        color: green;
+        font-weight: bold;
+    }
+
+    .error {
+        color: red;
+        font-weight: bold;
+    }
+</style>
+</head>
+<body>
+    <div class="container mx-auto mt-5">
+        <div class="flex justify-center">
+            <div class="w-1/2">
+                <h1 class="text-3xl font-bold mb-5">Form Example</h1>
+                <form id="myForm">
+                    <div class="mb-4">
+                        <label for="startDate" class="block text-gray-700">Start Date:</label>
+                        <input type="date" id="startDate" name="startDate" class="form-input mt-1 w-40">
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="endDate" class="block text-gray-700">End Date:</label>
+                        <input type="date" id="endDate" name="endDate" class="form-input mt-1 w-40">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-gray-700">Reimbursements:</label>
+                        <div id="reimbursementsContainer"></div>
+                        <button type="button" id="addReimbursementBtn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Add Reimbursement</button>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="currentDate" class="block text-gray-700">Current Date:</label>
+                        <input type="date" id="currentDate" name="currentDate" class="form-input mt-1 w-40">
+                    </div>
+
+                    <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Submit</button>
+                </form>
+            </div>
+        </div>
+        <div class="flex justify-center mt-4">
+            <div class="w-1/2">
+                <div id="response"></div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script>
+        document.getElementById('myForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // Create an empty object
+            const data = {};
+            const reimbursements = {};
+
+            // Serialize form data into the object, excluding empty fields
+            const form = document.getElementById('myForm');
+            const formData = new FormData(form);
+            for (const [key, value] of formData.entries()) {
+                if (key.startsWith('reimbursement')) {
+                    const index = key.split('_')[1];
+                    const fieldName = key.split('_')[2];
+                    if (!reimbursements[index]) {
+                        reimbursements[index] = {};
+                    }
+                    reimbursements[index][fieldName] = value;
+                }
+                else if (value.trim() !== '') {
+                    data[key] = value;
+                }
+            }
+
+            if (Object.keys(reimbursements).length > 0) {
+                data["reimbursements"] = Object.values(reimbursements);
+            }
+
+            // Send the POST request using Axios
+            axios.post('generate_invoice', data, { responseType: 'arraybuffer' })
+                .then(function(response) {
+                    // Request was successful
+                    const contentDisposition = response.headers['content-disposition'];
+                    const filename = contentDisposition.split(';')[1].trim().split('=')[1].replace(/"/g, '');
+                    const blob = new Blob([response.data], { type: 'application/pdf' });
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+
+                    const statusDiv = document.createElement('div');
+                    statusDiv.className = 'success';
+                    statusDiv.textContent = 'Success: Request was submitted successfully';
+                    document.getElementById('response').appendChild(statusDiv);
+                })
+                .catch(function(error) {
+                    // Request failed
+                    const statusDiv = document.createElement('div');
+                    statusDiv.className = 'error';
+                    statusDiv.textContent = 'Error: Request failed with status ' + error.response.status;
+                    document.getElementById('response').appendChild(statusDiv);
+                });
+        });
+
+        const reimbursementsContainer = document.getElementById('reimbursementsContainer');
+        const addReimbursementBtn = document.getElementById('addReimbursementBtn');
+        let reimbursementIndex = 1;
+
+        addReimbursementBtn.addEventListener('click', function() {
+            const reimbursementDiv = document.createElement('div');
+            reimbursementDiv.classList.add('reimbursement-wrapper');
+
+            const nameLabel = document.createElement('label');
+            nameLabel.textContent = 'Name:';
+            reimbursementDiv.appendChild(nameLabel);
+
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.name = `reimbursement_${reimbursementIndex}_name`;
+            nameInput.classList.add('form-input');
+            reimbursementDiv.appendChild(nameInput);
+
+            const amountLabel = document.createElement('label');
+            amountLabel.textContent = 'Amount:';
+            reimbursementDiv.appendChild(amountLabel);
+
+            const amountInput = document.createElement('input');
+            amountInput.type = 'number';
+            amountInput.step = '0.01';
+            amountInput.name = `reimbursement_${reimbursementIndex}_amount`;
+            amountInput.classList.add('form-input');
+            reimbursementDiv.appendChild(amountInput);
+
+            const currencyLabel = document.createElement('label');
+            currencyLabel.textContent = 'Currency:';
+            reimbursementDiv.appendChild(currencyLabel);
+
+            const currencyInput = document.createElement('input');
+            currencyInput.type = 'text';
+            currencyInput.name = `reimbursement_${reimbursementIndex}_currency`;
+            currencyInput.classList.add('form-input');
+            reimbursementDiv.appendChild(currencyInput);
+
+            const removeBtn = document.createElement('button');
+            removeBtn.type = 'button';
+            removeBtn.textContent = 'Remove';
+            removeBtn.classList.add('bg-red-500', 'hover:bg-red-700', 'text-white', 'font-bold', 'py-2', 'px-4', 'rounded');
+            removeBtn.addEventListener('click', function() {
+                reimbursementDiv.remove();
+            });
+            reimbursementDiv.appendChild(removeBtn);
+
+            reimbursementsContainer.appendChild(reimbursementDiv);
+            reimbursementIndex++;
+        });
+    </script>
+</body>
+</html>
