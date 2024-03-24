@@ -1,4 +1,3 @@
-# Generate docker compose example for python
 version: '3.7'
 services:
     invoice_generator:
