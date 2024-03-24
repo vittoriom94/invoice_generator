@@ -10,30 +10,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v3
 
-      - name: Set up SSH key
-        run: |
-          mkdir -p ~/.ssh/
-          echo "$SSH_KEY" > ~/.ssh/hetzner.key
-          chmod 600 ~/.ssh/hetzner.key
-          cat >>~/.ssh/config <<END
-          Host hetzner
-            HostName $SSH_HOST
-            User $SSH_USER
-            IdentityFile ~/.ssh/hetzner.key
-            StrictHostKeyChecking no
-          END
-        env:
-          SSH_USER: ${{ secrets.ARTIFACT_USERNMAE }}
-          SSH_KEY: ${{ secrets.ARTIFACT_SSH_KEY }}
-          SSH_HOST: ${{ secrets.ARTIFACT_HOST }}
-
       - name: Check out the source
-        run: ssh staging 'cd /home/invoice_generator && git fetch && git reset --hard origin/main'
-
-      - name: Add .env file
-        run: ssh staging 'cd /home/invoice_generator && echo "$ENV_FILE" > .env'
-        env:
-          ENV_FILE: ${{ secrets.ENV_FILE }}
-
-      - name: Restart the server
-        run: ssh staging 'docker compose up --build -d'
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.ARTIFACT_HOST }}
+          username: ${{ secrets.ARTIFACT_USERNAME }}
+          key: ${{ secrets.ARTIFACT_SSH_KEY }}
+          port: 22
+        run: |
+          cd /home/invoice_generator
+          git fetch && git reset --hard origin/main
+          echo "${{ secrets.ENV_FILE }}" > .env
+          docker compose up --build -d --remove-orphans
