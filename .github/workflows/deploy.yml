@@ -17,8 +17,10 @@ jobs:
           username: ${{ secrets.ARTIFACT_USERNAME }}
           key: ${{ secrets.ARTIFACT_SSH_KEY }}
           port: 22
-        run: |
-          cd /home/invoice_generator
-          git fetch && git reset --hard origin/main
-          echo "${{ secrets.ENV_FILE }}" > .env
-          docker compose up --build -d --remove-orphans
+          timeout: 300s
+
+          script: |
+            cd /home/invoice_generator
+            git fetch && git reset --hard origin/main
+            echo "${{ secrets.ENV_FILE }}" > .env
+            docker compose up --build -d --remove-orphans
