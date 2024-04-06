@@ -1,22 +1,21 @@
 import base64
 import datetime
+import imaplib
 import os
-import smtplib
 from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 import protected_data
-from constants import PASSWORD
 
 
-def send_email(filename):
+def send_email(filename: str, additional_attachments: list[bytes] | None = None):
     print(f"Sending email for {filename}")
     month = datetime.date.today().strftime("%B")
     text = \
         f"""
-Hi,
+Hello,
 
 here is my invoice for {month}.
 
@@ -35,7 +34,7 @@ Best,
     )
 
     sender = protected_data.EMPLOYEE_EMAIL
-    recipients = [protected_data.EMPLOYEE_EMAIL]
+    recipients = [protected_data.EMPLOYER_EMAIL]
     msg = MIMEMultipart()
     msg['Subject'] = f"Invoice for {month}"
     msg['From'] = sender
@@ -44,8 +43,19 @@ Best,
     msg.attach(html_part)
     msg.attach(part)
 
-    smtp_server = smtplib.SMTP_SSL('smtp.gmail.com', 465)
-    smtp_server.login(sender, base64.b64decode(PASSWORD).decode())
-    smtp_server.sendmail(sender, recipients, msg.as_string())
-    smtp_server.quit()
-    print("Email sent.")
+    # Add any additional attachemnts for reimbursments
+    if additional_attachments is not None:
+        for attachment in additional_attachments:
+            part = MIMEBase("application", "octet-stream")
+            part.set_payload(attachment)
+            encoders.encode_base64(part)
+            part.add_header(
+                "Content-Disposition",
+                f"attachment; filename= {os.path.basename(filename)}",
+            )
+            msg.attach(part)
+
+    server = imaplib.IMAP4_SSL('imap.gmail.com')
+    server.login(protected_data.EMPLOYEE_EMAIL, base64.b64decode(protected_data.EMAIL_PASSWORD).decode())
+    server.append("[Gmail]/Drafts", '', imaplib.Time2Internaldate(datetime.datetime.now(tz=datetime.timezone.utc)), msg.as_string().encode())
+    server.logout()

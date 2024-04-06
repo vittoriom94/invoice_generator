@@ -62,6 +62,7 @@
             e.preventDefault();
 
             // Create an empty object
+            const formPost = new FormData();
             const data = {};
             const reimbursements = {};
 
@@ -75,9 +76,15 @@
                     if (!reimbursements[index]) {
                         reimbursements[index] = {};
                     }
-                    reimbursements[index][fieldName] = value;
-                }
-                else if (value.trim() !== '') {
+
+                    if (value instanceof File) {
+                        formPost.append(`files`, value);
+                        reimbursements[index]["filename"] = value.name;
+                    } else {
+                        reimbursements[index][fieldName] = value;
+                        console.log(reimbursements);
+                    }
+                } else if (value.trim() !== '') {
                     data[key] = value;
                 }
             }
@@ -86,8 +93,10 @@
                 data["reimbursements"] = Object.values(reimbursements);
             }
 
+            formPost.append('data', JSON.stringify(data));
+
             // Send the POST request using Axios
-            axios.post('generate_invoice', data, { responseType: 'arraybuffer' })
+            axios.post('generate_invoice', formPost, { responseType: 'arraybuffer' })
                 .then(function(response) {
                     // Request was successful
                     const contentDisposition = response.headers['content-disposition'];
@@ -153,6 +162,12 @@
             currencyInput.name = `reimbursement_${reimbursementIndex}_currency`;
             currencyInput.classList.add('form-input');
             reimbursementDiv.appendChild(currencyInput);
+
+            const fileInput = document.createElement('input');
+            fileInput.type = 'file';
+            fileInput.name = `reimbursement_${reimbursementIndex}_receipt`;
+            fileInput.textContent = 'Upload receipt';
+            reimbursementDiv.appendChild(fileInput);
 
             const removeBtn = document.createElement('button');
             removeBtn.type = 'button';
