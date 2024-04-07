@@ -4,9 +4,10 @@ import datetime
 import pdfkit
 from jinja2 import Environment, FileSystemLoader
 
+import constants
 import protected_data
 from constants import WKHTMLTOPDF_PATH, MONTHLY_SALARY
-from models import Reimbursement, DEFAULT_CURRENCY_ENUM
+from models import Reimbursement
 
 
 def generate_invoice(start_date: datetime.date | None = None, end_date: datetime.date | None = None,
@@ -54,7 +55,7 @@ def generate_invoice_html(start_date, end_date, current_date, reimbursements: li
         employer_name=protected_data.EMPLOYER_NAME,
         employer_address=protected_data.EMPLOYER_ADDRESS,
         employer_address_second_line=protected_data.EMPLOYER_ADDRESS_SECOND_LINE,
-        currency=DEFAULT_CURRENCY_ENUM.value
+        currency=constants.DEFAULT_CURRENCY
     )
     # Render the template with the context
     rendered_template = template.render(context)

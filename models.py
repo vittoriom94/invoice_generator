@@ -7,18 +7,10 @@ import api
 from constants import DEFAULT_CURRENCY
 
 
-class CurrencyEnum(str, enum.Enum):
-    EUR = "EUR"
-    USD = "USD"
-
-
-DEFAULT_CURRENCY_ENUM = CurrencyEnum(DEFAULT_CURRENCY)
-
-
 class Reimbursement(BaseModel):
     name: str
     amount: float
-    currency: CurrencyEnum
+    currency: str  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
 
 
 class InvoicePostData(BaseModel):
@@ -29,7 +21,7 @@ class InvoicePostData(BaseModel):
 
     def convert_currency(self):
         for reimbursement in self.reimbursements:
-            if reimbursement.currency == DEFAULT_CURRENCY_ENUM:
+            if reimbursement.currency == DEFAULT_CURRENCY:
                 continue
-            reimbursement.amount = reimbursement.amount * api.get_currency_rate(reimbursement.currency, DEFAULT_CURRENCY_ENUM)
-            reimbursement.currency = DEFAULT_CURRENCY_ENUM
+            reimbursement.amount = reimbursement.amount * api.get_currency_rate(reimbursement.currency, DEFAULT_CURRENCY)
+            reimbursement.currency = DEFAULT_CURRENCY

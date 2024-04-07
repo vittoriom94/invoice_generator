@@ -1,1 +1,1 @@
-defaultCurrency: "EUR"
+defaultCurrency: "EUR"  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
