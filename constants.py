@@ -1,8 +1,12 @@
 import os
-
-INVOICE_FOLDER = os.getenv("INVOICE_FOLDER")
+import yaml
 
 MONTHLY_SALARY = float(os.getenv("SALARY", "1000"))
 
 
 WKHTMLTOPDF_PATH = os.getenv("WKHTMLTOPDF_PATH", "./wkhtmltopdf/windows/bin/wkhtmltopdf.exe")
+
+with open("config.yml", "r") as ymlfile:
+    yml = yaml.load(ymlfile, Loader=yaml.FullLoader)
+
+DEFAULT_CURRENCY = yml["defaultCurrency"]

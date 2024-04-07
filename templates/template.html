@@ -85,7 +85,7 @@
                 <td>IT Consulting</td>
                 <td>{{ start_date }} - {{ end_date }}</td>
                 <td>1</td>
-                <td>EUR {{ salary }}</td>
+                <td>{{ currency }} {{ salary }}</td>
             </tr>
             {% for reimbursement in reimbursements %}
             <tr>
@@ -93,7 +93,7 @@
                 <td>{{ reimbursement.name }}</td>
                 <td></td>
                 <td></td>
-                <td>EUR {{ reimbursement.amount }}</td>
+                <td>{{ currency }} {{ reimbursement.amount }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -102,7 +102,7 @@
 <div style="text-align: right;">
     <p>Subtotal</p>
     <p>VAT (0.0%): 0</p>
-    <h2><b>Total (EUR): {{ total }}</b></h2>
+    <h2><b>Total ({{ currency }}): {{ total }}</b></h2>
 </div>
 <hr>
 <div>

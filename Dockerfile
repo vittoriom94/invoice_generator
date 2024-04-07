@@ -13,4 +13,4 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-CMD ["python", "app.py", "server"]
+CMD ["python", "app.py"]

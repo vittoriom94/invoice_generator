@@ -4,11 +4,15 @@ import enum
 from pydantic import BaseModel
 
 import api
+from constants import DEFAULT_CURRENCY
 
 
 class CurrencyEnum(str, enum.Enum):
     EUR = "EUR"
     USD = "USD"
+
+
+DEFAULT_CURRENCY_ENUM = CurrencyEnum(DEFAULT_CURRENCY)
 
 
 class Reimbursement(BaseModel):
@@ -25,7 +29,7 @@ class InvoicePostData(BaseModel):
 
     def convert_currency(self):
         for reimbursement in self.reimbursements:
-            if reimbursement.currency == CurrencyEnum.EUR:
+            if reimbursement.currency == DEFAULT_CURRENCY_ENUM:
                 continue
-            reimbursement.amount = reimbursement.amount * api.get_currency_rate(reimbursement.currency, CurrencyEnum.EUR)
-            reimbursement.currency = CurrencyEnum.EUR
+            reimbursement.amount = reimbursement.amount * api.get_currency_rate(reimbursement.currency, DEFAULT_CURRENCY_ENUM)
+            reimbursement.currency = DEFAULT_CURRENCY_ENUM

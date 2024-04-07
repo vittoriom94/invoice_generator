@@ -1,23 +1,21 @@
 import calendar
 import datetime
-import os
 
 import pdfkit
 from jinja2 import Environment, FileSystemLoader
 
 import protected_data
-from constants import WKHTMLTOPDF_PATH, MONTHLY_SALARY, INVOICE_FOLDER
-from models import Reimbursement
-
+from constants import WKHTMLTOPDF_PATH, MONTHLY_SALARY
+from models import Reimbursement, DEFAULT_CURRENCY_ENUM
 
 
 def generate_invoice(start_date: datetime.date | None = None, end_date: datetime.date | None = None,
-                     current_date: datetime.date | None = None, reimbursements: list[Reimbursement] | None = None):
+                     current_date: datetime.date | None = None, reimbursements: list[Reimbursement] | None = None) -> tuple[bytes, str]:
     if reimbursements is None:
         reimbursements = []
     invoice_id, rendered_template = generate_invoice_html(start_date, end_date, current_date, reimbursements)
 
-    return save_to_pdf(invoice_id, rendered_template)
+    return generate_pdf(invoice_id, rendered_template)
 
 
 def generate_invoice_html(start_date, end_date, current_date, reimbursements: list[Reimbursement]):
@@ -56,13 +54,14 @@ def generate_invoice_html(start_date, end_date, current_date, reimbursements: li
         employer_name=protected_data.EMPLOYER_NAME,
         employer_address=protected_data.EMPLOYER_ADDRESS,
         employer_address_second_line=protected_data.EMPLOYER_ADDRESS_SECOND_LINE,
+        currency=DEFAULT_CURRENCY_ENUM.value
     )
     # Render the template with the context
     rendered_template = template.render(context)
     return invoice_id, rendered_template
 
 
-def save_to_pdf(invoice_id, rendered_template):
+def generate_pdf(invoice_id, rendered_template):
     # Print the rendered template
     options = {
         'page-size': 'Letter',
@@ -72,17 +71,16 @@ def save_to_pdf(invoice_id, rendered_template):
         'margin-left': '0.75in',
         'encoding': "UTF-8",
     }
-    path = f"{INVOICE_FOLDER}/Invoice_{protected_data.EMPLOYEE_FULL_NAME.replace(' ', '_')}_{invoice_id}.pdf"
-    pdfkit.from_string(
+    filename = f"Invoice_{protected_data.EMPLOYEE_FULL_NAME.replace(' ', '_')}_{invoice_id}.pdf"
+
+    pdf_data = pdfkit.from_string(
         rendered_template,
-        path,
         options=options,
         configuration=pdfkit.configuration(
             wkhtmltopdf=WKHTMLTOPDF_PATH
         )
     )
-    print(f"Created invoice at {os.curdir}/{path}")
-    return path
+    return pdf_data, filename
 
 
 

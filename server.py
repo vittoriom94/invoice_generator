@@ -18,7 +18,8 @@ def index():
 async def generate_invoice(data: str = Form(), files: list[UploadFile] = None):
     invoice = InvoicePostData.model_validate_json(data)
     invoice.convert_currency()
-    filename = invoice_generator.generate_invoice(invoice.startDate, invoice.endDate, invoice.currentDate,
+    pdf_bytes, filename = invoice_generator.generate_invoice(invoice.startDate, invoice.endDate, invoice.currentDate,
                                                   invoice.reimbursements)
-    mail.send_email(filename, [await file.read() for file in files])
-    return fastapi.responses.FileResponse(filename, filename=filename.split("/")[-1])
+    await mail.send_email(pdf_bytes, filename, files)
+
+    return fastapi.responses.Response(pdf_bytes, headers={"Content-Disposition": f"attachment; filename={filename}"})
