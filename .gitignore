@@ -3,3 +3,4 @@ invoices/*
 .env
 wkhtmltopdf
 .idea
+.vscode

@@ -31,7 +31,7 @@ def generate_invoice_html(start_date, end_date, current_date, reimbursements: li
     salary = round(MONTHLY_SALARY * (invoice_end.day - invoice_start.day + 1) /
                    calendar.monthrange(current_date.year, current_date.month)[1], 2)
     invoice_id = current_date.strftime("%Y%m%d")
-    env = Environment(loader=FileSystemLoader('./templates'))
+    env = Environment(loader=FileSystemLoader('../templates'))
     template = env.get_template('template.html')
     total = sum([reimbursement.amount for reimbursement in reimbursements]) + salary
     context = dict(
