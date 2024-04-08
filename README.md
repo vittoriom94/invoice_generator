@@ -7,7 +7,7 @@ This is built with contractors in mind, which will charger their employer once e
 ## Setup
 ### Environment variables
 
-The folowing environment variables are needed to configure the project
+The following environment variables are needed to configure the project
 
 ```
 SALARY # Your monthly salary
@@ -38,7 +38,7 @@ EMPLOYEE_BANK_BIC
 Then go to `localhost:5000` and create your invoice. All fields are optional. Start and end date will automatically
 be assigned to the beginning and end of current month. Invoice date will be today.
 
-### Deployment on remot server
+### Deployment on remote server
 If you want to deploy this on a VPS, you can fork this project and change the required variables in the settings to
 deploy this automatically with github actions.
 
