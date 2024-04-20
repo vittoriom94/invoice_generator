@@ -1,6 +1,6 @@
 import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import api
 from constants import DEFAULT_CURRENCY
@@ -16,7 +16,7 @@ class InvoicePostData(BaseModel):
     startDate: datetime.date | None = None
     endDate: datetime.date | None = None
     reimbursements: list[Reimbursement] = []
-    currentDate: datetime.date = datetime.date.today()
+    currentDate: datetime.date = Field(default_factory=datetime.date.today)
 
     def convert_currency(self):
         for reimbursement in self.reimbursements:
