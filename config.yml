@@ -1,1 +1,7 @@
 defaultCurrency: "EUR"  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
+
+plugins:
+  - name: "reimbursement_form"
+    enabled: true
+    config:
+      - pdf_path: "reimbursement_form.pdf"

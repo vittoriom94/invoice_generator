@@ -7,12 +7,11 @@ from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
-from fastapi import UploadFile
-
 import protected_data
+from src.models import FileWithNameInterface
 
 
-async def send_email(pdf_bytes: bytes, filename: str, additional_attachments: list[UploadFile] | None = None):
+async def send_email(pdf_bytes: bytes, filename: str, additional_attachments: list[FileWithNameInterface]):
     month = datetime.date.today().strftime("%B")
     text = \
         f"""
@@ -44,16 +43,15 @@ Best,
     msg.attach(part)
 
     # Add any additional attachemnts for reimbursments
-    if additional_attachments is not None:
-        for attachment in additional_attachments:
-            part = MIMEBase("application", "octet-stream")
-            part.set_payload(await attachment.read())
-            encoders.encode_base64(part)
-            part.add_header(
-                "Content-Disposition",
-                f"attachment; filename= {os.path.basename(attachment.filename)}",
-            )
-            msg.attach(part)
+    for attachment in additional_attachments:
+        part = MIMEBase("application", "octet-stream")
+        part.set_payload(await attachment.read())
+        encoders.encode_base64(part)
+        part.add_header(
+            "Content-Disposition",
+            f"attachment; filename= {os.path.basename(attachment.filename)}",
+        )
+        msg.attach(part)
 
     server = imaplib.IMAP4_SSL('imap.gmail.com')
     server.login(protected_data.EMPLOYEE_EMAIL, base64.b64decode(protected_data.EMAIL_PASSWORD).decode())

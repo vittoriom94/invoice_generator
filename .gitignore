@@ -4,3 +4,4 @@ invoices/*
 wkhtmltopdf
 .idea
 .vscode
+*.pdf
