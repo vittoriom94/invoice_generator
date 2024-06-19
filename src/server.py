@@ -8,8 +8,8 @@ from src.config import get_config
 from src.models.requests import InvoicePostData
 
 app = fastapi.FastAPI()
-app.mount("/static", StaticFiles(directory="../static"), name="static")
-app.mount("/frontend", StaticFiles(directory="../invoice-generator-react/build"), name="frontend")
+# app.mount("/static", StaticFiles(directory="../static"), name="static")
+# app.mount("/frontend", StaticFiles(directory="../invoice-generator-react/build"), name="frontend")
 templates = Jinja2Templates(directory="../templates")
 
 
@@ -19,10 +19,10 @@ def index():
     return fastapi.responses.HTMLResponse(content=open("../templates/index.html").read())
 
 
-@app.get("/new")
-def new_index(request: fastapi.Request):
-    # Return templates/index.html with FastApi
-    return templates.TemplateResponse("new_index.html", {"request": request})
+# @app.get("/new")
+# def new_index(request: fastapi.Request):
+#     # Return templates/index.html with FastApi
+#     return templates.TemplateResponse("new_index.html", {"request": request})
 
 
 @app.post("/generate_invoice")
