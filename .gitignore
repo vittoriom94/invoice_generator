@@ -5,3 +5,5 @@ wkhtmltopdf
 .idea
 .vscode
 *.pdf
+*.local.yml
+*.override.yml

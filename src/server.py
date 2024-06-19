@@ -4,16 +4,14 @@ from starlette.staticfiles import StaticFiles
 from starlette.templating import Jinja2Templates
 
 import invoice_generator
-import mail
-from models import InvoicePostData, Plugin
-from src.constants import CONFIG
+from src.config import get_config
+from src.models.requests import InvoicePostData
 
 app = fastapi.FastAPI()
 app.mount("/static", StaticFiles(directory="../static"), name="static")
 app.mount("/frontend", StaticFiles(directory="../invoice-generator-react/build"), name="frontend")
 templates = Jinja2Templates(directory="../templates")
 
-plugins = [Plugin(**entry) for entry in CONFIG["plugins"]]
 
 @app.get("/")
 def index():
@@ -33,13 +31,13 @@ async def generate_invoice(data: str = Form(), files: list[UploadFile] = None):
         files = []
     invoice = InvoicePostData.model_validate_json(data)
     invoice.convert_currency()
-    pdf_bytes, filename = invoice_generator.generate_invoice(invoice.startDate, invoice.endDate, invoice.currentDate,
+    pdf_bytes, invoice_filename = invoice_generator.generate_invoice(invoice.startDate, invoice.endDate, invoice.currentDate,
                                                              invoice.reimbursements)
+
+    plugins = sorted(get_config().plugins, key=lambda x: x.order)
 
     for plugin in plugins:
         if plugin.enabled:
-            plugin.run(plugin.config, invoice, pdf_bytes, files)
+            await plugin.run(plugin.config, invoice, pdf_bytes, invoice_filename, files)
 
-    await mail.send_email(pdf_bytes, filename, files)
-
-    return fastapi.responses.Response(pdf_bytes, headers={"Content-Disposition": f"attachment; filename={filename}"})
+    return fastapi.responses.Response(pdf_bytes, headers={"Content-Disposition": f"attachment; filename={invoice_filename}"})

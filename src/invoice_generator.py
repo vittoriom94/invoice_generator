@@ -4,14 +4,14 @@ import datetime
 import pdfkit
 from jinja2 import Environment, FileSystemLoader
 
-import constants
-import protected_data
-from constants import WKHTMLTOPDF_PATH, MONTHLY_SALARY
-from models import Reimbursement
+from constants import WKHTMLTOPDF_PATH
+from src.config import get_config
+from src.models.requests import Reimbursement
 
 
 def generate_invoice(start_date: datetime.date | None = None, end_date: datetime.date | None = None,
-                     current_date: datetime.date | None = None, reimbursements: list[Reimbursement] | None = None) -> tuple[bytes, str]:
+                     current_date: datetime.date | None = None, reimbursements: list[Reimbursement] | None = None) -> \
+tuple[bytes, str]:
     if reimbursements is None:
         reimbursements = []
     invoice_id, rendered_template = generate_invoice_html(start_date, end_date, current_date, reimbursements)
@@ -28,7 +28,7 @@ def generate_invoice_html(start_date, end_date, current_date, reimbursements: li
         raise ValueError(f"Start date is after end date! ({start_date=}, {end_date=})")
     if invoice_start.month != invoice_end.month:
         raise ValueError(f"Start date and end date are not in the same month! ({start_date=}, {end_date=})")
-    salary = round(MONTHLY_SALARY * (invoice_end.day - invoice_start.day + 1) /
+    salary = round(get_config().default_invoice_amount * (invoice_end.day - invoice_start.day + 1) /
                    calendar.monthrange(current_date.year, current_date.month)[1], 2)
     invoice_id = current_date.strftime("%Y%m%d")
     env = Environment(loader=FileSystemLoader('../templates'))
@@ -42,20 +42,20 @@ def generate_invoice_html(start_date, end_date, current_date, reimbursements: li
         start_date=invoice_start.strftime("%m/%d/%Y"),
         end_date=invoice_end.strftime("%m/%d/%Y"),
         reimbursements=reimbursements,
-        employee_full_name=protected_data.EMPLOYEE_FULL_NAME,
-        employee_email=protected_data.EMPLOYEE_EMAIL,
-        employee_address=protected_data.EMPLOYEE_ADDRESS,
-        employee_address_second_line=protected_data.EMPLOYEE_ADDRESS_SECOND_LINE,
-        employee_vat_number=protected_data.EMPLOYEE_VAT_NUMBER,
-        employee_country=protected_data.EMPLOYEE_COUNTRY,
-        employee_bank_name=protected_data.EMPLOYEE_BANK_NAME,
-        employee_bank_iban=protected_data.EMPLOYEE_BANK_IBAN,
-        employee_bank_bic=protected_data.EMPLOYEE_BANK_BIC,
-        employer_company=protected_data.EMPLOYER_COMPANY,
-        employer_name=protected_data.EMPLOYER_NAME,
-        employer_address=protected_data.EMPLOYER_ADDRESS,
-        employer_address_second_line=protected_data.EMPLOYER_ADDRESS_SECOND_LINE,
-        currency=constants.DEFAULT_CURRENCY
+        employee_full_name=get_config().employee.name + " " + get_config().employee.surname,
+        employee_email=get_config().employee.email,
+        employee_address=get_config().employee.address.street,
+        employee_address_second_line=get_config().employee.address.zip_code + ", " + get_config().employee.address.city + ", " + get_config().employee.address.state + ", " + get_config().employee.address.country,
+        employee_vat_number=get_config().employee.vat_number,
+        employee_country=get_config().employee.address.country,
+        employee_bank_name=get_config().employee.bank.name,
+        employee_bank_iban=get_config().employee.bank.account,
+        employee_bank_bic=get_config().employee.bank.routing,
+        employer_company=get_config().employer.company,
+        employer_name=get_config().employer.name,
+        employer_address=get_config().employer.address.street,
+        employer_address_second_line=get_config().employer.address.zip_code + ", " + get_config().employer.address.city + ", " + get_config().employer.address.state + ", " + get_config().employer.address.country,
+        currency=get_config().default_currency
     )
     # Render the template with the context
     rendered_template = template.render(context)
@@ -72,7 +72,7 @@ def generate_pdf(invoice_id, rendered_template):
         'margin-left': '0.75in',
         'encoding': "UTF-8",
     }
-    filename = f"Invoice_{protected_data.EMPLOYEE_FULL_NAME.replace(' ', '_')}_{invoice_id}.pdf"
+    filename = f"Invoice_{get_config().employee.name}_{get_config().employee.surname}_{invoice_id}.pdf"
 
     pdf_data = pdfkit.from_string(
         rendered_template,
@@ -82,7 +82,6 @@ def generate_pdf(invoice_id, rendered_template):
         )
     )
     return pdf_data, filename
-
 
 
 def load_on_fiscozen(filename):

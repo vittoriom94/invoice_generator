@@ -1,14 +1,15 @@
 import pymupdf
 
-from src import protected_data
-from src.models import InvoicePostData, FileWithNameInterface
 import datetime
 
+from src.config import get_config
+from src.models.config import FileWithNameInterface, ReimbursementFormConfig
+from src.models.requests import InvoicePostData
 
 FONTSIZE = 10
 
 
-def run(config: dict, invoice: InvoicePostData, pdf_bytes: bytes, files: list[FileWithNameInterface]):
+async def run(config: ReimbursementFormConfig, invoice: InvoicePostData, pdf_bytes: bytes, invoice_filename: str, files: list[FileWithNameInterface]):
     """
     This plugin allows to fill out a reimbursement form PDF with the invoice data. This might be needed for bureaucratic
     reasons. The filled PDF is then attached to the email.
@@ -19,13 +20,11 @@ def run(config: dict, invoice: InvoicePostData, pdf_bytes: bytes, files: list[Fi
     - pdf_bytes: The PDF as bytes.
     - files: Additional files to attach to the email.
     """
-    if not config.get("pdf_path"):
-        raise ValueError("pdf_path is required in the plugin configuration")
 
-    with pymupdf.open(config["pdf_path"]) as pdf:
+    with pymupdf.open(config.pdf_path) as pdf:
         first_page = pdf[0]
 
-        first_page.insert_text((180, 170), protected_data.EMPLOYEE_FULL_NAME, fontsize=FONTSIZE, color=(0, 0, 0))
+        first_page.insert_text((180, 170), get_config().employee.name + " " + get_config().employee.surname, fontsize=FONTSIZE, color=(0, 0, 0))
 
         first_page.insert_text((480, 170), datetime.datetime.now().strftime("%Y-%m-%d"), fontsize=FONTSIZE, color=(0, 0, 0))
 
@@ -40,7 +39,7 @@ def run(config: dict, invoice: InvoicePostData, pdf_bytes: bytes, files: list[Fi
 
         # add total amount
         total_amount = sum(reimbursement.amount for reimbursement in invoice.reimbursements)
-        first_page.insert_text((330, 392), total_amount, fontsize=FONTSIZE, color=(0, 0, 0))
+        first_page.insert_text((330, 392), str(total_amount), fontsize=FONTSIZE, color=(0, 0, 0))
 
         # save the filled PDF
         data = pdf.tobytes()

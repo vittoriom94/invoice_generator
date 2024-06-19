@@ -1,7 +1,43 @@
-defaultCurrency: "EUR"  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
+default_currency: "EUR"  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
+default_invoice_amount: 1000
+
+employee:
+      name: "John"
+      surname: "Doe"
+      vat_number: "123456789"
+      email: "johndoe@email.com"
+      address:
+          street: "123 Main St"
+          city: "Anytown"
+          state: "CA"
+          country: "USA"
+          zip_code: "12345"
+      phone: "555-555-5555"
+      bank:
+          name: "Bank of America"
+          account: "1234567890"
+          routing: "123456789"
+
+employer:
+      name: "Jane Doe"
+      company: "Doe Inc."
+      address:
+          street: "123 Main St"
+          city: "Anytown"
+          state: "CA"
+          country: "USA"
+          zip_code: "12345"
 
 plugins:
   - name: "reimbursement_form"
-    enabled: true
+    order: 1
+    enabled: false
     config:
-      - pdf_path: "reimbursement_form.pdf"
+        pdf_path: "reimbursement_form.pdf"
+  - name: "email"
+    order: 2
+    enabled: false
+    config:
+        send: false
+        recipient: ""
+        email_password_secret: "EMAIL_PASSWORD"  # Retrieve from environment variable

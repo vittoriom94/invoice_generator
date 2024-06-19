@@ -10,26 +10,9 @@ This is built with contractors in mind, which will charger their employer once e
 The following environment variables are needed to configure the project
 
 ```
-SALARY # Your monthly salary
-EMAIL_PASSWORD # Your gmail application password
+EMAIL_PASSWORD # Your gmail application password, if you want to send emails automatically
 WKHTMLTOPDF_PATH # wkhtmltopdf library path. This needs to be installed on the running machine
-
-EMPLOYEE_FULL_NAME
-EMPLOYEE_ADDRESS
-EMPLOYEE_ADDRESS_SECOND_LINE
-EMPLOYEE_EMAIL # Your gmail email
-EMPLOYEE_VAT_NUMBER # Tax ID or VAT
-
-EMPLOYER_COMPANY
-EMPLOYER_NAME
-EMPLOYER_ADDRESS
-EMPLOYER_ADDRESS_SECOND_LINE
-EMPLOYER_EMAIL
-
-EMPLOYEE_COUNTRY
-EMPLOYEE_BANK_NAME
-EMPLOYEE_BANK_IBAN
-EMPLOYEE_BANK_BIC
+CONFIG_PATH # Optional, your path to config.yml. "../config.yml" will be assumed by default
 ```
 
 ### Running

@@ -6,7 +6,5 @@ services:
             - .env
         environment:
             - WKHTMLTOPDF_PATH=/usr/bin/wkhtmltopdf
-        volumes:
-            - ./invoices:/src/invoices
         ports:
             - "5000:5000"

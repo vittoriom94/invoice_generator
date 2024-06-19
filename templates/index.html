@@ -36,6 +36,8 @@
                         <label class="block text-gray-700">Reimbursements:</label>
                         <div id="reimbursementsContainer"></div>
                         <button type="button" id="addReimbursementBtn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Add Reimbursement</button>
+                        
+                        <div id="reimbursementsReasonContainer"></div>
                     </div>
 
                     <div class="mb-4">
@@ -58,6 +60,8 @@
 
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
     <script>
+        let addedReimbursements = false;
+
         document.getElementById('myForm').addEventListener('submit', function(e) {
             e.preventDefault();
 
@@ -70,7 +74,7 @@
             const form = document.getElementById('myForm');
             const formData = new FormData(form);
             for (const [key, value] of formData.entries()) {
-                if (key.startsWith('reimbursement')) {
+                if (key.startsWith('reimbursement_')) {
                     const index = key.split('_')[1];
                     const fieldName = key.split('_')[2];
                     if (!reimbursements[index]) {
@@ -163,6 +167,16 @@
             currencyInput.classList.add('form-input');
             reimbursementDiv.appendChild(currencyInput);
 
+            const dateLabel = document.createElement('label');
+            dateLabel.textContent = 'Date:';
+            reimbursementDiv.appendChild(dateLabel);
+
+            const dateInput = document.createElement('input');
+            dateInput.type = 'date';
+            dateInput.name = `reimbursement_${reimbursementIndex}_date`;
+            dateInput.classList.add('form-input');
+            reimbursementDiv.appendChild(dateInput);
+
             const fileInput = document.createElement('input');
             fileInput.type = 'file';
             fileInput.name = `reimbursement_${reimbursementIndex}_receipt`;
@@ -180,6 +194,29 @@
 
             reimbursementsContainer.appendChild(reimbursementDiv);
             reimbursementIndex++;
+
+            if (!addedReimbursements) {
+                addedReimbursements = true;
+                const reimbursementsReasonContainer = document.getElementById('reimbursementsReasonContainer');
+
+                let reimbursementsReasonBreak = document.createElement('br');
+                reimbursementsReasonContainer.appendChild(reimbursementsReasonBreak);
+
+                const reimbursementsReasonLabel = document.createElement('label');
+                reimbursementsReasonLabel.textContent = 'Reason for reimbursements:';
+                reimbursementsReasonContainer.appendChild(reimbursementsReasonLabel);
+
+                const reimbursementsReasonInput = document.createElement('input');
+                reimbursementsReasonInput.type = 'text';
+                reimbursementsReasonInput.id = 'reimbursementsReason';
+                reimbursementsReasonInput.name = 'reimbursementsReason';
+                reimbursementsReasonInput.classList.add('form-input');
+                reimbursementsReasonContainer.appendChild(reimbursementsReasonInput);
+
+                reimbursementsReasonBreak = document.createElement('br');
+                reimbursementsReasonContainer.appendChild(reimbursementsReasonBreak);
+
+            }
         });
     </script>
 </body>

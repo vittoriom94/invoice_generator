@@ -1,5 +1,5 @@
 # Generate Dockerfile for python src
-FROM python:3.10
+FROM python:3.12
 
 EXPOSE 5000
 
@@ -10,9 +10,11 @@ RUN apt-get install -y wkhtmltopdf
 COPY requirements.txt .
 
 RUN pip install -r requirements.txt
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH=/app/
 
 COPY . .
 
 WORKDIR /app/src
 
-CMD ["python", "app.py"]
+CMD ["python", "/app/src/app.py"]
