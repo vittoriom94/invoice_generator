@@ -93,7 +93,7 @@
                 <td>{{ reimbursement.name }}</td>
                 <td></td>
                 <td></td>
-                <td>{{ currency }} {{ reimbursement.amount }}</td>
+                <td>{{ currency }} {{ "%.2f"|format(reimbursement.amount) }}</td>
             </tr>
             {% endfor %}
         </tbody>

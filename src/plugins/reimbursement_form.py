@@ -34,12 +34,12 @@ async def run(config: ReimbursementFormConfig, invoice: InvoicePostData, pdf_byt
             y = 220 + i * 15.5
             first_page.insert_text((60, y), reimbursement.date.strftime("%m-%d-%Y"), fontsize=FONTSIZE, color=(0, 0, 0))
             first_page.insert_text((170, y),reimbursement.name, fontsize=FONTSIZE, color=(0, 0, 0))
-            first_page.insert_text((330, y), str(reimbursement.amount) + reimbursement.currency, fontsize=FONTSIZE, color=(0, 0, 0))
+            first_page.insert_text((330, y), str("{:.2f}").format(reimbursement.amount) + reimbursement.currency, fontsize=FONTSIZE, color=(0, 0, 0))
             first_page.insert_text((410, y), reimbursement.additional_info, fontsize=FONTSIZE, color=(0, 0, 0))
 
         # add total amount
         total_amount = sum(reimbursement.amount for reimbursement in invoice.reimbursements)
-        first_page.insert_text((330, 392), str(total_amount), fontsize=FONTSIZE, color=(0, 0, 0))
+        first_page.insert_text((330, 392), str("{:.2f}").format(total_amount), fontsize=FONTSIZE, color=(0, 0, 0))
 
         # save the filled PDF
         data = pdf.tobytes()
