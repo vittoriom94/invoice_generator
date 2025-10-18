@@ -26,6 +26,8 @@ async def run(
     - pdf_bytes: The PDF as bytes.
     - files: Additional files to attach to the email.
     """
+    if not invoice.reimbursements:
+        return
 
     with pymupdf.open(config.pdf_path) as pdf:
         first_page = pdf[0]

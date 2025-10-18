@@ -430,18 +430,5 @@ class TestReimbursementFormPlugin:
             files=files,
         )
 
-        # Should still add the filled PDF to files
-        assert len(files) == 1
-
-        # Get all insert_text calls
-        insert_text_calls = mock_page.insert_text.call_args_list
-
-        # Total should be 0.00
-        total_call = None
-        for call in insert_text_calls:
-            if call[0][0] == (330, 392):
-                total_call = call
-                break
-
-        assert total_call is not None
-        assert "0.00" in total_call[0][1]
+        # Verify no file was added since there are no reimbursements
+        assert len(files) == 0
