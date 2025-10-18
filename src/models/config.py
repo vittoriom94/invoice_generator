@@ -4,7 +4,7 @@ from typing import Callable
 
 from pydantic import BaseModel, model_validator
 
-from src.models.requests import InvoicePostData
+from models.requests import InvoicePostData
 
 
 class FileWithNameInterface(typing.Protocol):
@@ -41,7 +41,10 @@ class Plugin(BaseModel):
     config: PluginConfig
     order: int = 0
 
-    run: Callable[[PluginConfig, InvoicePostData, bytes, str, list[FileWithNameInterface]], typing.Awaitable[None]]
+    run: Callable[
+        [PluginConfig, InvoicePostData, bytes, str, list[FileWithNameInterface]],
+        typing.Awaitable[None],
+    ]
 
     @model_validator(mode="before")
     @classmethod
@@ -59,7 +62,6 @@ class Plugin(BaseModel):
 
         data["run"] = module.run
         return data
-
 
 
 class Address(BaseModel):
@@ -100,4 +102,3 @@ class Config(BaseModel):
     employer: Employer
 
     plugins: list[Plugin]
-
