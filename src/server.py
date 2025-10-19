@@ -1,5 +1,6 @@
 import fastapi
 from fastapi import UploadFile, Form
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.templating import Jinja2Templates
 
@@ -9,6 +10,9 @@ from models.requests import InvoicePostData
 
 app = fastapi.FastAPI()
 templates = Jinja2Templates(directory="../templates")
+
+# Mount static files directory
+app.mount("/static", StaticFiles(directory="../static"), name="static")
 
 
 # Global exception handler for Pydantic validation errors

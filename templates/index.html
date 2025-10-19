@@ -1,223 +1,137 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Form Example</title>
-    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.0.3/dist/tailwind.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Generator</title>
+
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Flatpickr for date picking -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+    <!-- Axios for API calls -->
     <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <style>
-    .success {
-        color: green;
-        font-weight: bold;
-    }
 
-    .error {
-        color: red;
-        font-weight: bold;
-    }
-</style>
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
 </head>
-<body>
-    <div class="container mx-auto mt-5">
-        <div class="flex justify-center">
-            <div class="w-1/2">
-                <h1 class="text-3xl font-bold mb-5">Form Example</h1>
-                <form id="myForm">
-                    <div class="mb-4">
-                        <label for="startDate" class="block text-gray-700">Start Date:</label>
-                        <input type="date" id="startDate" name="startDate" class="form-input mt-1 w-40">
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="endDate" class="block text-gray-700">End Date:</label>
-                        <input type="date" id="endDate" name="endDate" class="form-input mt-1 w-40">
-                    </div>
-
-                    <div class="mb-4">
-                        <label class="block text-gray-700">Reimbursements:</label>
-                        <div id="reimbursementsContainer"></div>
-                        <button type="button" id="addReimbursementBtn" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Add Reimbursement</button>
-                        
-                        <div id="reimbursementsReasonContainer"></div>
-                    </div>
-
-                    <div class="mb-4">
-                        <label for="currentDate" class="block text-gray-700">Current Date:</label>
-                        <input type="date" id="currentDate" name="currentDate" class="form-input mt-1 w-40">
-                    </div>
-
-                    <button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Submit</button>
-                </form>
-            </div>
+<body class="bg-gray-50 min-h-screen py-8">
+    <div class="container mx-auto px-4 max-w-3xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-light text-gray-900 mb-2">Invoice Generator</h1>
+            <p class="text-gray-500">Create your invoice with ease</p>
         </div>
-        <div class="flex justify-center mt-4">
-            <div class="w-1/2">
-                <div id="response"></div>
-            </div>
+
+        <!-- Main Form Card -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+            <form id="invoiceForm">
+
+                <!-- Date Range Section -->
+                <div class="mb-8">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Invoice Period</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label for="startDate" class="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
+                            <input
+                                type="text"
+                                id="startDate"
+                                name="startDate"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Select start date"
+                            >
+                            <div class="error-message" id="startDateError"></div>
+                        </div>
+                        <div>
+                            <label for="endDate" class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
+                            <input
+                                type="text"
+                                id="endDate"
+                                name="endDate"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                placeholder="Select end date"
+                            >
+                            <div class="error-message" id="endDateError"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reimbursements Section -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-medium text-gray-900">Reimbursements</h2>
+                        <button
+                            type="button"
+                            id="addReimbursementBtn"
+                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 text-sm font-medium"
+                        >
+                            + Add Reimbursement
+                        </button>
+                    </div>
+
+                    <div id="reimbursementsContainer" class="space-y-4"></div>
+
+                    <!-- Reason field (appears when reimbursements are added) -->
+                    <div id="reimbursementsReasonContainer" class="mt-6 hidden">
+                        <label for="reimbursementsReason" class="block text-sm font-medium text-gray-700 mb-2">
+                            Reason for Reimbursements
+                        </label>
+                        <input
+                            type="text"
+                            id="reimbursementsReason"
+                            name="reimbursementsReason"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., Travel expenses, Office supplies"
+                        >
+                    </div>
+                </div>
+
+                <!-- Current Date Section -->
+                <div class="mb-8">
+                    <h2 class="text-lg font-medium text-gray-900 mb-4">Invoice Date</h2>
+                    <div>
+                        <label for="currentDate" class="block text-sm font-medium text-gray-700 mb-2">Current Date</label>
+                        <input
+                            type="text"
+                            id="currentDate"
+                            name="currentDate"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Select current date"
+                        >
+                        <div class="error-message" id="currentDateError"></div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex justify-end">
+                    <button
+                        type="submit"
+                        class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 font-medium"
+                    >
+                        Generate Invoice
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Footer Info -->
+        <div class="text-center mt-6 text-sm text-gray-500">
+            Fill in the required information to generate your PDF invoice
         </div>
     </div>
 
+    <!-- Loading Overlay (hidden by default) -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="bg-white rounded-lg p-6 flex flex-col items-center">
+            <div class="spinner"></div>
+            <p class="mt-4 text-gray-700">Generating invoice...</p>
+        </div>
+    </div>
 
-
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script>
-        let addedReimbursements = false;
-
-        document.getElementById('myForm').addEventListener('submit', function(e) {
-            e.preventDefault();
-
-            // Create an empty object
-            const formPost = new FormData();
-            const data = {};
-            const reimbursements = {};
-
-            // Serialize form data into the object, excluding empty fields
-            const form = document.getElementById('myForm');
-            const formData = new FormData(form);
-            for (const [key, value] of formData.entries()) {
-                if (key.startsWith('reimbursement_')) {
-                    const index = key.split('_')[1];
-                    const fieldName = key.split('_')[2];
-                    if (!reimbursements[index]) {
-                        reimbursements[index] = {};
-                    }
-
-                    if (value instanceof File) {
-                        formPost.append(`files`, value);
-                        reimbursements[index]["filename"] = value.name;
-                    } else {
-                        reimbursements[index][fieldName] = value;
-                        console.log(reimbursements);
-                    }
-                } else if (value.trim() !== '') {
-                    data[key] = value;
-                }
-            }
-
-            if (Object.keys(reimbursements).length > 0) {
-                data["reimbursements"] = Object.values(reimbursements);
-            }
-
-            formPost.append('data', JSON.stringify(data));
-
-            // Send the POST request using Axios
-            axios.post('generate_invoice', formPost, { responseType: 'arraybuffer' })
-                .then(function(response) {
-                    // Request was successful
-                    const contentDisposition = response.headers['content-disposition'];
-                    const filename = contentDisposition.split(';')[1].trim().split('=')[1].replace(/"/g, '');
-                    const blob = new Blob([response.data], { type: 'application/pdf' });
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = filename;
-                    document.body.appendChild(a);
-                    a.click();
-                    window.URL.revokeObjectURL(url);
-
-                    const statusDiv = document.createElement('div');
-                    statusDiv.className = 'success';
-                    statusDiv.textContent = 'Success: Request was submitted successfully';
-                    document.getElementById('response').appendChild(statusDiv);
-                })
-                .catch(function(error) {
-                    // Request failed
-                    const statusDiv = document.createElement('div');
-                    statusDiv.className = 'error';
-                    statusDiv.textContent = 'Error: Request failed with status ' + error.response.status;
-                    document.getElementById('response').appendChild(statusDiv);
-                });
-        });
-
-        const reimbursementsContainer = document.getElementById('reimbursementsContainer');
-        const addReimbursementBtn = document.getElementById('addReimbursementBtn');
-        let reimbursementIndex = 1;
-
-        addReimbursementBtn.addEventListener('click', function() {
-            const reimbursementDiv = document.createElement('div');
-            reimbursementDiv.classList.add('reimbursement-wrapper');
-
-            const nameLabel = document.createElement('label');
-            nameLabel.textContent = 'Name:';
-            reimbursementDiv.appendChild(nameLabel);
-
-            const nameInput = document.createElement('input');
-            nameInput.type = 'text';
-            nameInput.name = `reimbursement_${reimbursementIndex}_name`;
-            nameInput.classList.add('form-input');
-            reimbursementDiv.appendChild(nameInput);
-
-            const amountLabel = document.createElement('label');
-            amountLabel.textContent = 'Amount:';
-            reimbursementDiv.appendChild(amountLabel);
-
-            const amountInput = document.createElement('input');
-            amountInput.type = 'number';
-            amountInput.step = '0.01';
-            amountInput.name = `reimbursement_${reimbursementIndex}_amount`;
-            amountInput.classList.add('form-input');
-            reimbursementDiv.appendChild(amountInput);
-
-            const currencyLabel = document.createElement('label');
-            currencyLabel.textContent = 'Currency:';
-            reimbursementDiv.appendChild(currencyLabel);
-
-            const currencyInput = document.createElement('input');
-            currencyInput.type = 'text';
-            currencyInput.name = `reimbursement_${reimbursementIndex}_currency`;
-            currencyInput.classList.add('form-input');
-            reimbursementDiv.appendChild(currencyInput);
-
-            const dateLabel = document.createElement('label');
-            dateLabel.textContent = 'Date:';
-            reimbursementDiv.appendChild(dateLabel);
-
-            const dateInput = document.createElement('input');
-            dateInput.type = 'date';
-            dateInput.name = `reimbursement_${reimbursementIndex}_date`;
-            dateInput.classList.add('form-input');
-            reimbursementDiv.appendChild(dateInput);
-
-            const fileInput = document.createElement('input');
-            fileInput.type = 'file';
-            fileInput.name = `reimbursement_${reimbursementIndex}_receipt`;
-            fileInput.textContent = 'Upload receipt';
-            reimbursementDiv.appendChild(fileInput);
-
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.textContent = 'Remove';
-            removeBtn.classList.add('bg-red-500', 'hover:bg-red-700', 'text-white', 'font-bold', 'py-2', 'px-4', 'rounded');
-            removeBtn.addEventListener('click', function() {
-                reimbursementDiv.remove();
-            });
-            reimbursementDiv.appendChild(removeBtn);
-
-            reimbursementsContainer.appendChild(reimbursementDiv);
-            reimbursementIndex++;
-
-            if (!addedReimbursements) {
-                addedReimbursements = true;
-                const reimbursementsReasonContainer = document.getElementById('reimbursementsReasonContainer');
-
-                let reimbursementsReasonBreak = document.createElement('br');
-                reimbursementsReasonContainer.appendChild(reimbursementsReasonBreak);
-
-                const reimbursementsReasonLabel = document.createElement('label');
-                reimbursementsReasonLabel.textContent = 'Reason for reimbursements:';
-                reimbursementsReasonContainer.appendChild(reimbursementsReasonLabel);
-
-                const reimbursementsReasonInput = document.createElement('input');
-                reimbursementsReasonInput.type = 'text';
-                reimbursementsReasonInput.id = 'reimbursementsReason';
-                reimbursementsReasonInput.name = 'reimbursementsReason';
-                reimbursementsReasonInput.classList.add('form-input');
-                reimbursementsReasonContainer.appendChild(reimbursementsReasonInput);
-
-                reimbursementsReasonBreak = document.createElement('br');
-                reimbursementsReasonContainer.appendChild(reimbursementsReasonBreak);
-
-            }
-        });
-    </script>
+    <!-- Custom JavaScript -->
+    <script src="/static/js/app.js"></script>
 </body>
 </html>

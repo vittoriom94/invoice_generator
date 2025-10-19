@@ -1,5 +1,5 @@
 # Generate Dockerfile for python src
-FROM python:3.12
+FROM python:3.12-bookworm
 
 EXPOSE 5000
 
