@@ -23,4 +23,5 @@ jobs:
             cd /home/invoice_generator
             git fetch && git reset --hard origin/main
             echo "${{ secrets.ENV_FILE }}" > .env
+            echo "${{ secrets.CONFIG_FILE }}" > config.local.yml
             docker compose up --build -d --remove-orphans
