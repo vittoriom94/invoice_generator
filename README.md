@@ -4,7 +4,23 @@ This project can be used to generate invoice, add reimbursements and create draf
 
 This is built with contractors in mind, which will charger their employer once every month for a fixed sum. 
 
+## Architecture
+
+The application uses:
+- **Backend**: Python (FastAPI) with plugin-based architecture
+- **Frontend**: Alpine.js + HTMX + Tailwind CSS (CDN-only, no build step!)
+- **PDF Generation**: wkhtmltopdf
+
 ## Setup
+
+### Frontend Setup
+
+**No setup required!** The frontend uses CDN libraries only:
+- Alpine.js, HTMX, Flatpickr, and Tailwind CSS from CDN
+- Simple single-file JavaScript
+
+Just edit `static/js/app.js` and refresh your browser. No npm, no build step!
+
 ### Environment variables
 
 The following environment variables are needed to configure the project
