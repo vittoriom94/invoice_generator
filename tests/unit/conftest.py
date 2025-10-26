@@ -1,5 +1,4 @@
 import datetime
-import os
 import sys
 from unittest.mock import MagicMock
 

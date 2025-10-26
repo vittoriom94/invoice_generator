@@ -20,7 +20,6 @@ class FileWithNameInterface(typing.Protocol):
 
 
 class PluginConfig(BaseModel):
-
     class Config:
         extra = "allow"
 

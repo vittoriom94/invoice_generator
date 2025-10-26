@@ -15,11 +15,7 @@ class TestCurrencyAPI:
         # Mock the API response
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "rates": {
-                "USD": 1.12
-            }
-        }
+        mock_response.json.return_value = {"rates": {"USD": 1.12}}
         mock_get.return_value = mock_response
 
         # Call the function
@@ -27,7 +23,9 @@ class TestCurrencyAPI:
 
         # Assertions
         assert rate == 1.12
-        mock_get.assert_called_once_with("https://api.frankfurter.app/latest?from=EUR&to=USD")
+        mock_get.assert_called_once_with(
+            "https://api.frankfurter.app/latest?from=EUR&to=USD"
+        )
 
     @patch("api.requests.get")
     def test_get_currency_rate_different_currencies(self, mock_get):
@@ -35,11 +33,7 @@ class TestCurrencyAPI:
         # Mock the API response
         mock_response = MagicMock()
         mock_response.status_code = 200
-        mock_response.json.return_value = {
-            "rates": {
-                "GBP": 0.85
-            }
-        }
+        mock_response.json.return_value = {"rates": {"GBP": 0.85}}
         mock_get.return_value = mock_response
 
         # Call the function
@@ -47,7 +41,9 @@ class TestCurrencyAPI:
 
         # Assertions
         assert rate == 0.85
-        mock_get.assert_called_once_with("https://api.frankfurter.app/latest?from=EUR&to=GBP")
+        mock_get.assert_called_once_with(
+            "https://api.frankfurter.app/latest?from=EUR&to=GBP"
+        )
 
     @patch("api.requests.get")
     def test_get_currency_rate_api_error_non_200(self, mock_get):

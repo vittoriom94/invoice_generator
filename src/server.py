@@ -30,6 +30,7 @@ def index():
         content=open("../templates/index.html").read()
     )
 
+
 @app.post("/generate_invoice")
 async def generate_invoice(data: str = Form(), files: list[UploadFile] = None):
     if not files:
