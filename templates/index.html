@@ -4,134 +4,128 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Invoice Generator</title>
-
-    <!-- Tailwind CSS v3 -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Flatpickr for date picking -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-    <!-- Axios for API calls -->
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-
-    <!-- Custom styles -->
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.15.0/dist/cdn.min.js"></script>
     <link rel="stylesheet" href="/static/css/styles.css">
 </head>
-<body class="bg-gray-50 min-h-screen py-8">
+
+<body class="bg-gray-50 min-h-screen py-8" x-data="invoiceApp()">
     <div class="container mx-auto px-4 max-w-3xl">
         <!-- Header -->
         <div class="text-center mb-8">
-            <h1 class="text-4xl font-light text-gray-900 mb-2">Invoice Generator</h1>
+            <h1 class="text-4xl font-light mb-2">Invoice Generator</h1>
             <p class="text-gray-500">Create your invoice with ease</p>
         </div>
 
-        <!-- Main Form Card -->
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
-            <form id="invoiceForm">
+        <!-- Form -->
+        <div class="bg-white rounded-lg shadow-sm border p-8">
+            <form id="invoiceForm" hx-post="/generate_invoice" hx-encoding="multipart/form-data" hx-indicator="#loadingOverlay">
 
-                <!-- Date Range Section -->
+                <!-- Date Range -->
                 <div class="mb-8">
-                    <h2 class="text-lg font-medium text-gray-900 mb-4">Invoice Period</h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <h2 class="text-lg font-medium mb-4">Invoice Period</h2>
+                    <div class="grid md:grid-cols-2 gap-4">
                         <div>
-                            <label for="startDate" class="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-                            <input
-                                type="text"
-                                id="startDate"
-                                name="startDate"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Select start date"
-                            >
-                            <div class="error-message" id="startDateError"></div>
+                            <label for="startDate" class="block text-sm font-medium mb-2">Start Date</label>
+                            <input type="text" id="startDate" name="startDate" class="w-full px-4 py-2 border rounded-lg" placeholder="Select start date">
                         </div>
                         <div>
-                            <label for="endDate" class="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-                            <input
-                                type="text"
-                                id="endDate"
-                                name="endDate"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                                placeholder="Select end date"
-                            >
-                            <div class="error-message" id="endDateError"></div>
+                            <label for="endDate" class="block text-sm font-medium mb-2">End Date</label>
+                            <input type="text" id="endDate" name="endDate" class="w-full px-4 py-2 border rounded-lg" placeholder="Select end date">
                         </div>
                     </div>
                 </div>
 
-                <!-- Reimbursements Section -->
+                <!-- Reimbursements -->
                 <div class="mb-8">
                     <div class="flex justify-between items-center mb-4">
-                        <h2 class="text-lg font-medium text-gray-900">Reimbursements</h2>
-                        <button
-                            type="button"
-                            id="addReimbursementBtn"
-                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 text-sm font-medium"
-                        >
+                        <h2 class="text-lg font-medium">Reimbursements</h2>
+                        <button type="button" @click="addReimbursement()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
                             + Add Reimbursement
                         </button>
                     </div>
 
-                    <div id="reimbursementsContainer" class="space-y-4"></div>
+                    <div class="space-y-4">
+                        <template x-for="(r, i) in reimbursements" :key="i">
+                            <div class="border rounded-lg p-4 bg-gray-50">
+                                <div class="flex justify-between mb-3">
+                                    <h3 class="font-medium" x-text="'Reimbursement #' + (i + 1)"></h3>
+                                    <button type="button" @click="removeReimbursement(i)" class="text-red-600 hover:text-red-800 text-sm">Remove</button>
+                                </div>
+                                <div class="grid md:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Name</label>
+                                        <input type="text" :name="'reimbursement_' + i + '_name'" class="w-full px-3 py-2 border rounded" placeholder="Description" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Amount</label>
+                                        <input type="number" step="0.01" :name="'reimbursement_' + i + '_amount'" class="w-full px-3 py-2 border rounded" placeholder="0.00" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Currency</label>
+                                        <input type="text" :name="'reimbursement_' + i + '_currency'" class="w-full px-3 py-2 border rounded" placeholder="EUR" required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium mb-1">Date</label>
+                                        <input type="text" :name="'reimbursement_' + i + '_date'" class="date-input w-full px-3 py-2 border rounded" placeholder="Select date" required>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="block text-sm font-medium mb-1">Receipt</label>
+                                    <div class="border-2 border-dashed rounded p-4 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50" @click="$el.querySelector('input').click()">
+                                        <div class="text-4xl">📎</div>
+                                        <p class="text-sm mt-1"><span class="text-blue-600">Upload</span> or drag file</p>
+                                        <p class="text-xs text-gray-500">PDF, PNG, JPG</p>
+                                        <input type="file" :name="'reimbursement_' + i + '_receipt'" class="hidden" accept="image/*,.pdf" @change="showFileName($event, i)">
+                                    </div>
+                                    <div x-show="r.filename" class="mt-2 p-2 bg-gray-100 rounded text-sm" x-text="'📄 ' + r.filename + (r.filesize ? ' (' + r.filesize + ')' : '')"></div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
 
-                    <!-- Reason field (appears when reimbursements are added) -->
-                    <div id="reimbursementsReasonContainer" class="mt-6 hidden">
-                        <label for="reimbursementsReason" class="block text-sm font-medium text-gray-700 mb-2">
-                            Reason for Reimbursements
-                        </label>
-                        <input
-                            type="text"
-                            id="reimbursementsReason"
-                            name="reimbursementsReason"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="e.g., Travel expenses, Office supplies"
-                        >
+                    <!-- Reason field -->
+                    <div x-show="reimbursements.length > 0" class="mt-6">
+                        <label for="reimbursementsReason" class="block text-sm font-medium mb-2">Reason for Reimbursements</label>
+                        <input type="text" id="reimbursementsReason" name="reimbursementsReason" class="w-full px-4 py-2 border rounded-lg" placeholder="e.g., Travel expenses">
                     </div>
                 </div>
 
-                <!-- Current Date Section -->
+                <!-- Current Date -->
                 <div class="mb-8">
-                    <h2 class="text-lg font-medium text-gray-900 mb-4">Invoice Date</h2>
+                    <h2 class="text-lg font-medium mb-4">Invoice Date</h2>
                     <div>
-                        <label for="currentDate" class="block text-sm font-medium text-gray-700 mb-2">Current Date</label>
-                        <input
-                            type="text"
-                            id="currentDate"
-                            name="currentDate"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Select current date"
-                        >
-                        <div class="error-message" id="currentDateError"></div>
+                        <label for="currentDate" class="block text-sm font-medium mb-2">Current Date</label>
+                        <input type="text" id="currentDate" name="currentDate" class="w-full px-4 py-2 border rounded-lg" placeholder="Select current date">
                     </div>
                 </div>
 
-                <!-- Submit Button -->
+                <!-- Submit -->
                 <div class="flex justify-end">
-                    <button
-                        type="submit"
-                        class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 font-medium"
-                    >
+                    <button type="submit" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
                         Generate Invoice
                     </button>
                 </div>
             </form>
         </div>
 
-        <!-- Footer Info -->
+        <!-- Footer -->
         <div class="text-center mt-6 text-sm text-gray-500">
             Fill in the required information to generate your PDF invoice
         </div>
     </div>
 
-    <!-- Loading Overlay (hidden by default) -->
+    <!-- Loading Overlay -->
     <div id="loadingOverlay" class="loading-overlay hidden">
-        <div class="bg-white rounded-lg p-6 flex flex-col items-center">
+        <div class="bg-white rounded-lg p-6 text-center">
             <div class="spinner"></div>
             <p class="mt-4 text-gray-700">Generating invoice...</p>
         </div>
     </div>
 
-    <!-- Custom JavaScript -->
     <script src="/static/js/app.js"></script>
 </body>
 </html>
