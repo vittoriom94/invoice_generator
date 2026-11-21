@@ -24,4 +24,5 @@ jobs:
             git fetch && git reset --hard origin/main
             echo "${{ secrets.ENV_FILE }}" > .env
             echo "${{ secrets.CONFIG_FILE }}" > config.yml
-            docker compose up --build -d --remove-orphans
+            docker compose build --pull
+            docker compose up -d --remove-orphans
