@@ -27,3 +27,8 @@ dev = [
     "pre-commit>=4.3.0",
     "ruff>=0.14.2",
 ]
+
+[tool.uv]
+# Only resolve releases at least two weeks old (supply-chain caution, same rule as the 2026-11-21
+# security update). Move the date forward on purpose when upgrading dependencies.
+exclude-newer = "2026-12-05T00:00:00Z"
