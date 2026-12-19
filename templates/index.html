@@ -22,7 +22,7 @@
 
         <!-- Form -->
         <div class="bg-white rounded-lg shadow-sm border p-8">
-            <form id="invoiceForm" hx-post="/generate_invoice" hx-encoding="multipart/form-data" hx-indicator="#loadingOverlay">
+            <form id="invoiceForm" @submit.prevent="submit($event.target)">
 
                 <!-- Date Range -->
                 <div class="mb-8">
@@ -126,6 +126,6 @@
         </div>
     </div>
 
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/app.js?v=2"></script>
 </body>
 </html>

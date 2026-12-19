@@ -5,7 +5,6 @@ function invoiceApp() {
 
     init() {
       this.initDatePickers();
-      this.setupHTMXHandlers();
       console.log('Invoice generator ready');
     },
 
@@ -50,16 +49,74 @@ function invoiceApp() {
       return (bytes / Math.pow(k, i)).toFixed(2) + ' ' + sizes[i];
     },
 
-    setupHTMXHandlers() {
-      document.body.addEventListener('htmx:afterRequest', (e) => {
-        if (e.detail.successful) {
-          this.showNotification('Invoice generated successfully!', 'success');
-        }
-      });
+    // /generate_invoice takes one JSON field `data` plus the receipt files, and answers with the PDF.
+    // A plain form post sends each field on its own (422), so build the request here.
+    buildRequest(form) {
+      const body = new FormData();
+      const data = {};
+      const reimbursements = {};
 
-      document.body.addEventListener('htmx:responseError', () => {
-        this.showNotification('Failed to generate invoice', 'error');
-      });
+      for (const [key, value] of new FormData(form).entries()) {
+        const match = key.match(/^reimbursement_(\d+)_(\w+)$/);
+        if (match) {
+          const [, index, field] = match;
+          reimbursements[index] ??= {};
+          if (value instanceof File) {
+            if (value.name) body.append('files', value);
+            reimbursements[index].filename = value.name;
+          } else {
+            reimbursements[index][field] = value;
+          }
+        } else if (typeof value === 'string' && value.trim() !== '') {
+          data[key] = value.trim();
+        }
+      }
+
+      const rows = Object.values(reimbursements);
+      if (rows.length > 0) data.reimbursements = rows;
+      body.append('data', JSON.stringify(data));
+      return body;
+    },
+
+    async submit(form) {
+      const overlay = document.getElementById('loadingOverlay');
+      overlay.classList.remove('hidden');
+      try {
+        const response = await fetch('/generate_invoice', { method: 'POST', body: this.buildRequest(form) });
+        if (!response.ok) {
+          this.showNotification(`Failed to generate invoice (${response.status}): ${await this.errorText(response)}`, 'error');
+          return;
+        }
+        const disposition = response.headers.get('content-disposition') || '';
+        const filename = (disposition.match(/filename="?([^";]+)"?/) || [])[1] || 'invoice.pdf';
+        this.download(await response.blob(), filename);
+        this.showNotification('Invoice generated successfully!', 'success');
+      } catch (error) {
+        this.showNotification('Network error. Please try again.', 'error');
+      } finally {
+        overlay.classList.add('hidden');
+      }
+    },
+
+    async errorText(response) {
+      try {
+        const body = await response.json();
+        if (Array.isArray(body.detail)) return body.detail.map((d) => `${(d.loc || []).join('.')}: ${d.msg}`).join('; ');
+        return body.detail || response.statusText;
+      } catch {
+        return response.statusText;
+      }
+    },
+
+    download(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     },
 
     showNotification(message, type) {
