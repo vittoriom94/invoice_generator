@@ -2,9 +2,9 @@ version: '3.7'
 services:
     invoice_generator:
         build: .
+        restart: unless-stopped
         env_file:
             - .env
         environment:
             - WKHTMLTOPDF_PATH=/usr/bin/wkhtmltopdf
-        ports:
-            - "5000:5000"
+        # no ports: Caddy reaches it on the Docker network; publishing 5000 would expose it without Caddy

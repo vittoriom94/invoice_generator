@@ -2,3 +2,4 @@ invoices
 venv
 .git
 wkhtmltopdf/windows
+.venv*

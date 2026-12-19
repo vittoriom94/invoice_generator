@@ -23,5 +23,11 @@ jobs:
             cd /home/invoice_generator
             git fetch && git reset --hard origin/main
             echo "${{ secrets.ENV_FILE }}" > .env
-            echo "${{ secrets.CONFIG_FILE }}" > config.yml
-            docker compose up --build -d --remove-orphans
+            # Quoted heredoc, not echo "...": inside a double-quoted echo the shell eats the YAML's own
+            # double quotes, so zip_code: "10001" and phone: "+39..." reached the server as integers
+            # and the config failed validation (422 on generate_invoice).
+            cat > config.yml <<'CONFIG_FILE_EOF'
+            ${{ secrets.CONFIG_FILE }}
+            CONFIG_FILE_EOF
+            docker compose build --pull
+            docker compose up -d --remove-orphans
