@@ -3,3 +3,4 @@ venv
 .git
 wkhtmltopdf/windows
 .venv*
+data

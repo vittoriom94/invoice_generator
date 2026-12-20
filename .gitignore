@@ -8,3 +8,4 @@ wkhtmltopdf
 *.pdf
 *.local.yml
 *.override.yml
+data/

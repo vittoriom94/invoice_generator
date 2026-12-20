@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% set active = "settings" %}
+{% block title %}E-invoice settings{% endblock %}
+{% block heading %}E-invoice settings{% endblock %}
+{% block subheading %}Used to build the FatturaPA XML for each invoice. Stored in this app's database.{% endblock %}
+{% block content %}
+{% if not saved and not errors %}
+<div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    Not saved yet. Values below are prefilled from config.yml where possible; check them and save.
+</div>
+{% endif %}
+{% if missing %}
+<div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    Still needed before an XML is valid: {{ missing | join(", ") }}.
+</div>
+{% endif %}
+
+<form method="post" action="/settings" class="space-y-6">
+    {% for section, fields in form %}
+    <div class="bg-white rounded-lg shadow-sm border p-6">
+        <h2 class="text-lg font-medium mb-4">{{ section }}</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            {% for name, label, kind, hint in fields %}
+            {% set error = errors.get(name) %}
+            {% if kind == "checkbox" %}
+            <label class="flex items-center gap-2 text-sm md:col-span-2">
+                <input type="checkbox" name="{{ name }}" value="on" {{ "checked" if values.get(name) in (true, "on") }}>
+                {{ label }}
+            </label>
+            {% else %}
+            <div class="{{ 'md:col-span-2' if name in ('causale', 'vat_reference', 'line_description') }}">
+                <label for="{{ name }}" class="block text-sm font-medium mb-1">{{ label }}</label>
+                <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" {{ 'step=0.01' if name == 'stamp_duty_amount' }}
+                       value="{{ values.get(name, '') }}"
+                       class="w-full px-3 py-2 border rounded {{ 'border-red-500' if error }}">
+                {% if error %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                {% elif hint %}<p class="text-xs text-gray-500 mt-1">{{ hint }}</p>{% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    <div class="flex justify-end">
+        <button type="submit" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Save settings</button>
+    </div>
+</form>
+{% endblock %}

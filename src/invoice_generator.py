@@ -24,9 +24,15 @@ def generate_invoice(
     return generate_pdf(invoice_id, rendered_template)
 
 
-def generate_invoice_html(
-    start_date, end_date, current_date, reimbursements: list[Reimbursement]
-):
+def invoice_period_and_salary(
+    start_date: datetime.date | None,
+    end_date: datetime.date | None,
+    current_date: datetime.date | None,
+) -> tuple[datetime.date, datetime.date, datetime.date, float]:
+    """Resolve the invoice date and period (defaults: today, its month) and the pro-rated amount.
+
+    Shared by the PDF and the e-invoice so both always show the same figures.
+    """
     current_date = current_date or datetime.date.today()
     invoice_start = start_date or datetime.date(
         current_date.year, current_date.month, 1
@@ -47,6 +53,15 @@ def generate_invoice_html(
         * (invoice_end.day - invoice_start.day + 1)
         / calendar.monthrange(current_date.year, current_date.month)[1],
         2,
+    )
+    return current_date, invoice_start, invoice_end, salary
+
+
+def generate_invoice_html(
+    start_date, end_date, current_date, reimbursements: list[Reimbursement]
+):
+    current_date, invoice_start, invoice_end, salary = invoice_period_and_salary(
+        start_date, end_date, current_date
     )
     invoice_id = current_date.strftime("%Y%m%d")
     env = Environment(loader=FileSystemLoader("../templates"))

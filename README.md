@@ -29,7 +29,23 @@ The following environment variables are needed to configure the project
 EMAIL_PASSWORD # Your gmail application password, if you want to send emails automatically
 WKHTMLTOPDF_PATH # wkhtmltopdf library path. This needs to be installed on the running machine
 CONFIG_PATH # Optional, your path to config.yml. "../config.yml" will be assumed by default
+DATABASE_PATH # Optional, SQLite file for e-invoice settings and drafts. Default "../data/invoice_generator.db"
+ARUBA_USERNAME, ARUBA_PASSWORD # Optional, enables "Check with Aruba (dry run)" on /einvoices
+ARUBA_ENVIRONMENT # Optional, "production" (default) or "demo"
 ```
+
+### Italian e-invoices (FatturaPA)
+
+Enable the `einvoice` plugin in `config.yml` and every generated invoice also saves a FatturaPA XML
+draft, listed at `/einvoices`. Fill in your fiscal details once at `/settings` (regime, natura IVA,
+numbering, IBAN, client tax ID...); they are stored in the SQLite database, not in the repository.
+
+From `/einvoices` you can download the XML, rebuild it after changing settings, and validate it with
+Aruba's `dryRun` option, which runs Aruba's checks without sending it to SdI. The app never sends an
+invoice: upload it from the Aruba panel yourself, then mark it as sent.
+
+Regenerating an invoice for the same period while its draft is unsent overwrites that draft and keeps
+its number. Numbering restarts from 1 in a new year.
 
 ### Running
 `docker compose up` will take care of everything.

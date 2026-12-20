@@ -199,3 +199,11 @@ def reset_config_singleton():
     config._config = None
     yield
     config._config = None
+
+
+@pytest.fixture
+def temp_db(tmp_path, monkeypatch):
+    """Point the e-invoice SQLite storage at a throwaway file."""
+    path = tmp_path / "test.db"
+    monkeypatch.setenv("DATABASE_PATH", str(path))
+    return path

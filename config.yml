@@ -41,3 +41,7 @@ plugins:
       send: false
       recipient: ""
       email_password_secret: "EMAIL_PASSWORD"  # Retrieve from environment variable
+  - name: "einvoice"  # FatturaPA XML draft per invoice, see /einvoices and /settings
+    order: 3
+    enabled: false
+    config: {}

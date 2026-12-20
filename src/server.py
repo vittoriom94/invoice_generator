@@ -4,6 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from starlette.templating import Jinja2Templates
 
+import einvoice_routes
 import invoice_generator
 from config import get_config
 from models.requests import InvoicePostData
@@ -13,6 +14,7 @@ templates = Jinja2Templates(directory="../templates")
 
 # Mount static files directory
 app.mount("/static", StaticFiles(directory="../static"), name="static")
+app.include_router(einvoice_routes.router)
 
 
 # Global exception handler for Pydantic validation errors

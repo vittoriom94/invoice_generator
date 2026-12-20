@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% set active = "einvoices" %}
+{% block title %}{{ d.display_number }} · Review{% endblock %}
+{% block heading %}{{ d.display_number }}{% endblock %}
+{% block subheading %}Review of {{ d.filename or "this draft" }}, read from the XML file itself. Nothing here is sent to SdI.{% endblock %}
+{% block content %}
+{% macro code(value) %}<span class="font-mono">{{ value or "—" }}</span>{% if label(value) %} <span class="text-gray-500">{{ label(value) }}</span>{% endif %}{% endmacro %}
+{% macro row(name, value) %}<div class="grid grid-cols-3 gap-2 py-1"><dt class="text-gray-500">{{ name }}</dt><dd class="col-span-2 break-words">{{ value }}</dd></div>{% endmacro %}
+<a href="/einvoices" class="text-sm text-gray-500 hover:text-blue-700">&larr; All e-invoices</a>
+
+{# ---------- readiness ---------- #}
+<div class="mt-4 bg-white rounded-lg shadow-sm border p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="text-lg font-medium">
+            {% if d.status == "sent" %}<span class="text-green-700">Marked as sent</span>
+            {% elif ready %}<span class="text-green-700">Ready to upload to Aruba</span>
+            {% else %}<span class="text-amber-700">Not ready yet</span>{% endif %}
+        </div>
+        <div class="text-2xl font-light">€ {{ review.total if review else d.total }}</div>
+    </div>
+    <ul class="mt-3 space-y-1 text-sm">
+        <li>{% if d.issues %}<span class="text-red-700">&#10007;</span> The app found {{ d.issues | length }} problem{{ "s" if d.issues | length > 1 }}:
+            <ul class="ml-6 list-disc text-amber-900">{% for issue in d.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+            {% else %}<span class="text-green-700">&#10003;</span> No problems found by the app{% endif %}</li>
+        <li>
+            {% if not aruba_configured %}<span class="text-gray-400">&ndash;</span> Aruba check not available: set ARUBA_USERNAME and ARUBA_PASSWORD to enable it
+            {% elif check_state == "passed" %}<span class="text-green-700">&#10003;</span> Aruba dry run passed on this exact file ({{ d.check_result.environment }}, {{ d.check_result.checked_at }})
+            {% elif check_state == "failed" %}<span class="text-red-700">&#10007;</span> Aruba dry run failed: {{ d.check_result.error_code }} {{ d.check_result.error_description }}
+            {% elif check_state == "stale" %}<span class="text-amber-700">!</span> The XML changed after the last Aruba check: run it again
+            {% else %}<span class="text-amber-700">!</span> Not checked with Aruba yet{% endif %}
+        </li>
+        <li><span class="text-gray-400">&ndash;</span> Your own read of the sections below</li>
+    </ul>
+
+    <div class="mt-4 flex flex-wrap gap-2 text-sm">
+        {% if d.xml %}<a href="/einvoices/{{ d.id }}/xml" class="px-3 py-1.5 rounded bg-blue-600 text-white hover:bg-blue-700">Download XML</a>{% endif %}
+        {% if d.pdf %}<a href="/einvoices/{{ d.id }}/pdf" target="_blank" class="px-3 py-1.5 rounded border hover:bg-gray-50">Open the PDF</a>{% endif %}
+        {% if d.status == "draft" %}
+            {% if aruba_configured and d.xml %}
+            <form method="post" action="/einvoices/{{ d.id }}/check"
+                  onsubmit="return confirm('Validate {{ d.display_number }} with Aruba ({{ aruba_environment }})?\n\nThis uses Aruba\'s dryRun option, which runs the checks without sending to SdI.')">
+                <input type="hidden" name="back" value="review">
+                <button class="px-3 py-1.5 rounded border hover:bg-gray-50">Check with Aruba (dry run)</button>
+            </form>
+            {% endif %}
+            <form method="post" action="/einvoices/{{ d.id }}/rebuild"><input type="hidden" name="back" value="review">
+                <button class="px-3 py-1.5 rounded border hover:bg-gray-50">Rebuild from settings</button></form>
+            <form method="post" action="/einvoices/{{ d.id }}/status"
+                  onsubmit="return confirm('Mark {{ d.display_number }} as sent? Do this after you sent it from Aruba.')">
+                <input type="hidden" name="status" value="sent"><input type="hidden" name="back" value="review">
+                <button class="px-3 py-1.5 rounded border hover:bg-gray-50">I sent it from Aruba</button></form>
+        {% else %}
+            <form method="post" action="/einvoices/{{ d.id }}/status">
+                <input type="hidden" name="status" value="draft"><input type="hidden" name="back" value="review">
+                <button class="px-3 py-1.5 rounded border hover:bg-gray-50">Move back to drafts</button></form>
+        {% endif %}
+    </div>
+</div>
+
+{% if parse_error %}
+<div class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">The XML could not be read: {{ parse_error }}</div>
+{% elif not review %}
+<div class="mt-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">This draft has no XML yet. Fix the settings, then rebuild it.</div>
+{% else %}
+
+{# ---------- document ---------- #}
+<div class="mt-6 bg-white rounded-lg shadow-sm border p-5">
+    <h2 class="font-medium mb-2">Dati generali</h2>
+    <dl class="text-sm">
+        {{ row("Tipo documento", code(review.document_type)) }}
+        {{ row("Numero", review.number) }}
+        {{ row("Data", review.date) }}
+        {{ row("Divisa", review.currency) }}
+        {{ row("Importo totale", review.total) }}
+        {{ row("Bollo", review.stamp_duty or "No") }}
+        {{ row("Causale", review.causale or "—") }}
+    </dl>
+</div>
+
+{# ---------- parties ---------- #}
+<div class="mt-6 grid md:grid-cols-2 gap-6">
+    {% for title, p in [("Cedente / prestatore (you)", review.supplier), ("Cessionario / committente", review.client)] %}
+    <div class="bg-white rounded-lg shadow-sm border p-5">
+        <h2 class="font-medium mb-2">{{ title }}</h2>
+        <dl class="text-sm">
+            {{ row("Nome", p.name or "—") }}
+            {{ row("P.IVA / Id fiscale", p.vat or "—") }}
+            {% if p.tax_code %}{{ row("Codice fiscale", p.tax_code) }}{% endif %}
+            {% if p.tax_regime %}{{ row("Regime fiscale", code(p.tax_regime)) }}{% endif %}
+            {{ row("Sede", p.address or "—") }}
+            {% if p.email %}{{ row("Email", p.email) }}{% endif %}
+        </dl>
+    </div>
+    {% endfor %}
+</div>
+
+{# ---------- lines ---------- #}
+<div class="mt-6 bg-white rounded-lg shadow-sm border p-5 overflow-x-auto">
+    <h2 class="font-medium mb-2">Righe</h2>
+    <table class="w-full text-sm">
+        <thead class="text-left text-gray-500 border-b">
+            <tr><th class="py-1 pr-2">#</th><th class="pr-2">Descrizione</th><th class="pr-2 text-right">Qtà</th>
+                <th class="pr-2 text-right">Prezzo</th><th class="pr-2 text-right">Totale</th><th class="pr-2 text-right">IVA</th><th>Natura</th></tr>
+        </thead>
+        <tbody>
+        {% for line in review.lines %}
+            <tr class="border-b align-top">
+                <td class="py-1 pr-2">{{ line.number }}</td>
+                <td class="pr-2">{{ line.description }}{% for o in line.other_data %}<div class="text-xs text-gray-500">Altri dati: {{ o }}</div>{% endfor %}</td>
+                <td class="pr-2 text-right">{{ line.quantity }}</td>
+                <td class="pr-2 text-right">{{ line.unit_price }}</td>
+                <td class="pr-2 text-right">{{ line.total }}</td>
+                <td class="pr-2 text-right">{{ line.vat_rate }}%</td>
+                <td class="font-mono">{{ line.nature }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# ---------- VAT summary ---------- #}
+<div class="mt-6 bg-white rounded-lg shadow-sm border p-5 overflow-x-auto">
+    <h2 class="font-medium mb-2">Riepilogo IVA</h2>
+    <table class="w-full text-sm">
+        <thead class="text-left text-gray-500 border-b">
+            <tr><th class="py-1 pr-2">Natura</th><th class="pr-2 text-right">Aliquota</th><th class="pr-2 text-right">Imponibile</th>
+                <th class="pr-2 text-right">Imposta</th><th>Riferimento normativo</th></tr>
+        </thead>
+        <tbody>
+        {% for s in review.summaries %}
+            <tr class="border-b align-top">
+                <td class="py-1 pr-2">{{ code(s.nature) }}</td>
+                <td class="pr-2 text-right">{{ s.vat_rate }}%</td>
+                <td class="pr-2 text-right">{{ s.taxable }}</td>
+                <td class="pr-2 text-right">{{ s.tax }}</td>
+                <td>{{ s.reference or "—" }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# ---------- payment, transmission, attachments ---------- #}
+<div class="mt-6 grid md:grid-cols-2 gap-6">
+    <div class="bg-white rounded-lg shadow-sm border p-5">
+        <h2 class="font-medium mb-2">Pagamento</h2>
+        <dl class="text-sm">
+            {{ row("Condizioni", code(review.payment.terms)) }}
+            {{ row("Modalità", code(review.payment.method)) }}
+            {{ row("Scadenza", review.payment.due_date or "—") }}
+            {{ row("Importo", review.payment.amount or "—") }}
+            {{ row("Istituto", review.payment.bank or "—") }}
+            {{ row("IBAN", review.payment.iban or "—") }}
+            {% if review.payment.bic %}{{ row("BIC", review.payment.bic) }}{% endif %}
+        </dl>
+    </div>
+    <div class="bg-white rounded-lg shadow-sm border p-5">
+        <h2 class="font-medium mb-2">Trasmissione</h2>
+        <dl class="text-sm">
+            {{ row("Formato", code(review.format)) }}
+            {{ row("Id trasmittente", review.transmitter or "—") }}
+            {{ row("Progressivo invio", review.progressivo or "—") }}
+            {{ row("Codice destinatario", review.recipient_code or "—") }}
+            {% if review.recipient_pec %}{{ row("PEC destinatario", review.recipient_pec) }}{% endif %}
+            {{ row("File", d.filename or "—") }}
+        </dl>
+        <h2 class="font-medium mt-4 mb-2">Allegati</h2>
+        {% if review.attachments %}
+        <ul class="text-sm">{% for a in review.attachments %}<li>{{ a.name }} ({{ a.format }}, {{ (a.size_bytes / 1024) | round(1) }} KB)</li>{% endfor %}</ul>
+        {% else %}<p class="text-sm text-gray-500">None</p>{% endif %}
+    </div>
+</div>
+{% endif %}
+{% endblock %}

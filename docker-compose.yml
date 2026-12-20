@@ -7,4 +7,11 @@ services:
             - .env
         environment:
             - WKHTMLTOPDF_PATH=/usr/bin/wkhtmltopdf
+            - DATABASE_PATH=/app/data/invoice_generator.db
+        volumes:
+            # e-invoice settings and drafts (SQLite); a named volume survives rebuilds and git reset
+            - invoice_data:/app/data
         # no ports: Caddy reaches it on the Docker network; publishing 5000 would expose it without Caddy
+
+volumes:
+    invoice_data:
