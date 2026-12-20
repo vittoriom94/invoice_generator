@@ -2,7 +2,7 @@
 
 The key is the only secret the server needs in its environment (the ENV_FILE GitHub secret).
 Make one with:
-    python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
 If the key is lost or changed, stored passwords cannot be read: enter them again on Settings.
 
 Values are never shown back on the site; pages only say whether one is set.

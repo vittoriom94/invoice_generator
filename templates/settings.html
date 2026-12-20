@@ -118,7 +118,7 @@
             {% if vault_problem %}
             <div class="{{ note }}">
                 {{ vault_problem }}. Add <code>{{ key_env }}</code> to the server environment (the ENV_FILE secret); make one with
-                <code class="block mt-1 text-xs">python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code>
+                <code class="block mt-1 text-xs">python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"</code>
             </div>
             {% endif %}
             <div class="grid md:grid-cols-2 gap-4">

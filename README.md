@@ -37,7 +37,7 @@ On the first start with an empty database the app imports `config.yml` once (and
 
 ```
 CONFIG_ENCRYPTION_KEY # Encrypts stored passwords. Make one with:
-                      #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+                      #   python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
 POSTGRES_PASSWORD     # Docker only: password of the bundled Postgres. Letters and digits only (it goes into a URL)
 DATABASE_URL          # Set by docker-compose.yml. Without it the app uses a SQLite file in data/, handy locally
 WKHTMLTOPDF_PATH      # wkhtmltopdf library path. This needs to be installed on the running machine
@@ -85,6 +85,8 @@ Required secrets in the GitHub Actions settings:
 ARTIFACT_HOST
 ARTIFACT_USERNAME
 ARTIFACT_SSH_KEY
-ENV_FILE     # written to the server's .env: CONFIG_ENCRYPTION_KEY and POSTGRES_PASSWORD at least
-CONFIG_FILE  # written to config.yml; only read on the first start, to fill an empty database
+CONFIG_ENCRYPTION_KEY  # encrypts stored passwords; keep a copy, a new key means re-entering them
+POSTGRES_PASSWORD      # letters and digits only
+ENV_FILE               # optional, extra .env lines; only needed on the first start to import EMAIL_PASSWORD
+CONFIG_FILE            # optional, written to config.yml; only read on the first start, to fill an empty database
 ```
