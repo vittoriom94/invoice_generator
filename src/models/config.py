@@ -2,7 +2,7 @@ import importlib
 import typing
 from typing import Callable
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from models.requests import InvoicePostData
 
@@ -27,7 +27,7 @@ class PluginConfig(BaseModel):
 class EmailConfig(PluginConfig):
     send: bool
     recipient: str
-    email_password_secret: str
+    # The password is stored encrypted, see vault.py ("email_password").
 
 
 class ReimbursementFormConfig(PluginConfig):
@@ -64,6 +64,9 @@ class Plugin(BaseModel):
 
 
 class Address(BaseModel):
+    # YAML reads unquoted 12345 as a number; accept it as text.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     street: str
     city: str
     zip_code: str
@@ -72,12 +75,18 @@ class Address(BaseModel):
 
 
 class Bank(BaseModel):
+    # YAML reads unquoted 12345 as a number; accept it as text.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     name: str
     account: str
     routing: str
 
 
 class Employee(BaseModel):
+    # YAML reads unquoted 12345 as a number; accept it as text.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     name: str
     surname: str
     address: Address
@@ -88,6 +97,9 @@ class Employee(BaseModel):
 
 
 class Employer(BaseModel):
+    # YAML reads unquoted 12345 as a number; accept it as text.
+    model_config = ConfigDict(coerce_numbers_to_str=True)
+
     name: str
     company: str
     address: Address

@@ -1,48 +1,196 @@
 {% extends "layout.html" %}
 {% set active = "settings" %}
-{% block title %}E-invoice settings{% endblock %}
-{% block heading %}E-invoice settings{% endblock %}
-{% block subheading %}Used to build the FatturaPA XML for each invoice. Stored in this app's database.{% endblock %}
+{% block width %}max-w-6xl{% endblock %}
+{% block title %}Settings{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block subheading %}Stored in this app's database. Each section saves on its own.{% endblock %}
 {% block content %}
-{% if not saved and not errors %}
-<div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-    Not saved yet. Values below are prefilled from config.yml where possible; check them and save.
-</div>
-{% endif %}
-{% if missing %}
-<div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-    Still needed before an XML is valid: {{ missing | join(", ") }}.
-</div>
-{% endif %}
 
-<form method="post" action="/settings" class="space-y-6">
-    {% for section, fields in form %}
-    <div class="bg-white rounded-lg shadow-sm border p-6">
-        <h2 class="text-lg font-medium mb-4">{{ section }}</h2>
-        <div class="grid md:grid-cols-2 gap-4">
-            {% for name, label, kind, hint in fields %}
-            {% set error = errors.get(name) %}
-            {% if kind == "checkbox" %}
-            <label class="flex items-center gap-2 text-sm md:col-span-2">
-                <input type="checkbox" name="{{ name }}" value="on" {{ "checked" if values.get(name) in (true, "on") }}>
-                {{ label }}
-            </label>
-            {% else %}
-            <div class="{{ 'md:col-span-2' if name in ('causale', 'vat_reference', 'line_description') }}">
-                <label for="{{ name }}" class="block text-sm font-medium mb-1">{{ label }}</label>
-                <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" {{ 'step=0.01' if name == 'stamp_duty_amount' }}
-                       value="{{ values.get(name, '') }}"
-                       class="w-full px-3 py-2 border rounded {{ 'border-red-500' if error }}">
-                {% if error %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>
-                {% elif hint %}<p class="text-xs text-gray-500 mt-1">{{ hint }}</p>{% endif %}
+{% macro field(name, label, kind, hint, value, error, wide=False) %}
+{% if kind == "checkbox" %}
+<label class="flex items-center gap-2 text-sm md:col-span-2">
+    <input type="checkbox" name="{{ name }}" value="on" {{ "checked" if value in (true, "on") }}>
+    {{ label }}
+</label>
+{% else %}
+<div class="{{ 'md:col-span-2' if wide }}">
+    <label for="{{ name }}" class="block text-sm font-medium mb-1">{{ label }}</label>
+    <input id="{{ name }}" name="{{ name }}" type="{{ kind }}" {{ 'step=any' if kind == 'number' }}
+           value="{{ value if value is not none else '' }}"
+           class="w-full px-3 py-2 border rounded {{ 'border-red-500' if error }}">
+    {% if error %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>
+    {% elif hint %}<p class="text-xs text-gray-500 mt-1">{{ hint }}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro save(label="Save") %}
+<div class="flex justify-end mt-4">
+    <button type="submit" class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">{{ label }}</button>
+</div>
+{% endmacro %}
+
+{% macro notice_for(sid) %}
+{% if notice and notice_at == sid %}
+<div class="mb-4 rounded border px-3 py-2 text-sm {{ 'border-red-200 bg-red-50 text-red-800' if notice.kind == 'error' else 'border-green-200 bg-green-50 text-green-800' }}">{{ notice.text }}</div>
+{% endif %}
+{% endmacro %}
+
+{% set card = "bg-white rounded-lg shadow-sm border p-6 scroll-mt-6" %}
+{% set note = "mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" %}
+
+<div class="md:grid md:grid-cols-[13rem_1fr] md:gap-8">
+    {# ---------- sidebar ---------- #}
+    <nav id="settings-nav" class="mb-6 md:mb-0">
+        <div class="md:sticky md:top-6 bg-white md:bg-transparent rounded-lg border md:border-0 p-3 md:p-0 text-sm">
+            {% for group, links in sidebar %}
+            <div class="mb-4">
+                <div class="text-xs uppercase tracking-wide text-gray-400 mb-1 px-2">{{ group }}</div>
+                {% for anchor, title in links %}
+                <a href="#{{ anchor }}" data-section="{{ anchor }}"
+                   class="block px-2 py-1 rounded text-gray-600 hover:bg-gray-100 hover:text-blue-700">{{ title }}</a>
+                {% endfor %}
             </div>
-            {% endif %}
             {% endfor %}
         </div>
+    </nav>
+
+    <div class="space-y-6 min-w-0">
+        {% if notice and not notice_at %}{{ notice_for("") }}{% endif %}
+        {% if not config_saved %}
+        <div class="{{ note }} mb-0">No settings saved yet. Fill in each section and save it.</div>
+        {% endif %}
+
+        {# ---------- general ---------- #}
+        {% for sid, title, description, fields in config_sections %}
+        <form id="{{ sid }}" method="post" action="/settings/{{ sid }}" class="{{ card }}">
+            {{ notice_for(sid) }}
+            <h2 class="text-lg font-medium">{{ title }}</h2>
+            {% if description %}<p class="text-sm text-gray-500 mb-4">{{ description }}</p>{% else %}<div class="mb-4"></div>{% endif %}
+            <div class="grid md:grid-cols-2 gap-4">
+                {% for name, label, kind, hint in fields %}
+                {{ field(name, label, kind, hint, config_values.get(name),
+                         errors.get(name) if posted == sid) }}
+                {% endfor %}
+            </div>
+            {{ save() }}
+        </form>
+        {% endfor %}
+
+        {# ---------- plugins ---------- #}
+        <form id="plugins" method="post" action="/settings/plugins" class="{{ card }}">
+            {{ notice_for("plugins") }}
+            <h2 class="text-lg font-medium">Plugins</h2>
+            <p class="text-sm text-gray-500 mb-4">Run after each invoice is generated, lowest order first.</p>
+            <div class="divide-y">
+                {% for p in plugins %}
+                {% set prefix = "plugins." ~ p.name %}
+                <div class="py-4 first:pt-0">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="flex items-center gap-2 font-medium">
+                            <input type="checkbox" name="{{ prefix }}.enabled" value="on" {{ "checked" if p.enabled }}>
+                            {{ p.title }}
+                        </label>
+                        <label class="flex items-center gap-2 text-sm text-gray-600">Order
+                            <input type="number" name="{{ prefix }}.order" value="{{ p.order }}" class="w-16 px-2 py-1 border rounded {{ 'border-red-500' if errors.get(prefix ~ '.order') }}">
+                        </label>
+                    </div>
+                    <p class="text-sm text-gray-500 mt-1">{{ p.description }}</p>
+                    {% if p.fields %}
+                    <div class="grid md:grid-cols-2 gap-4 mt-3">
+                        {% for fname, label, kind, hint in p.fields %}
+                        {% set name = prefix ~ ".config." ~ fname %}
+                        {{ field(name, label, kind, hint, (p.config or {}).get(fname), errors.get(name) if posted == "plugins") }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {{ save() }}
+        </form>
+
+        {# ---------- passwords and Aruba ---------- #}
+        <form id="passwords" method="post" action="/settings/passwords" class="{{ card }}" autocomplete="off">
+            {{ notice_for("passwords") }}
+            <h2 class="text-lg font-medium">Passwords and Aruba</h2>
+            <p class="text-sm text-gray-500 mb-4">Passwords are stored encrypted and never shown again. Leave a field empty to keep the current one.</p>
+            {% if vault_problem %}
+            <div class="{{ note }}">
+                {{ vault_problem }}. Add <code>{{ key_env }}</code> to the server environment (the ENV_FILE secret); make one with
+                <code class="block mt-1 text-xs">python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"</code>
+            </div>
+            {% endif %}
+            <div class="grid md:grid-cols-2 gap-4">
+                {{ field("aruba.username", "Aruba username", "text", "Your Aruba Fatturazione Elettronica login", aruba.username, errors.get("aruba.username")) }}
+                <div>
+                    <label for="aruba.environment" class="block text-sm font-medium mb-1">Aruba environment</label>
+                    <select id="aruba.environment" name="aruba.environment" class="w-full px-3 py-2 border rounded bg-white">
+                        {% for env in aruba_environments %}<option value="{{ env }}" {{ "selected" if aruba.environment == env }}>{{ env }}</option>{% endfor %}
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">demo uses Aruba's test servers</p>
+                </div>
+                {% for name, label, state in secrets %}
+                {% set error = errors.get("secret." ~ name) %}
+                {% set badge = {"set": "border-green-600 text-green-700", "unreadable": "border-red-500 text-red-700"}.get(state, "border-gray-300 text-gray-500") %}
+                <div>
+                    <label for="secret.{{ name }}" class="block text-sm font-medium mb-1">{{ label }}
+                        <span class="ml-1 text-xs rounded-full border px-2 py-0.5 {{ badge }}">{{ state }}</span>
+                    </label>
+                    <input id="secret.{{ name }}" name="secret.{{ name }}" type="password" autocomplete="new-password"
+                           {{ "disabled" if vault_problem }} placeholder="{{ 'Enter a new one to replace it' if state != 'not set' else '' }}"
+                           class="w-full px-3 py-2 border rounded {{ 'border-red-500' if error }} disabled:bg-gray-100">
+                    {% if error %}<p class="text-xs text-red-600 mt-1">{{ error }}</p>
+                    {% elif state == "unreadable" %}<p class="text-xs text-red-600 mt-1">Stored with a different {{ key_env }}: enter it again.</p>{% endif %}
+                    {% if state != "not set" %}
+                    <label class="flex items-center gap-2 text-xs text-gray-600 mt-1">
+                        <input type="checkbox" name="secret.{{ name }}.clear" value="on"> Remove it
+                    </label>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {{ save() }}
+        </form>
+
+        {# ---------- e-invoice ---------- #}
+        <form method="post" action="/settings/einvoice" class="space-y-6">
+            {% if not einvoice_saved %}
+            <div class="{{ note }} mb-0">E-invoice settings not saved yet. The values below are prefilled from the sections above where possible; check them and save.</div>
+            {% endif %}
+            {% if einvoice_missing %}
+            <div class="{{ note }} mb-0">Still needed before an e-invoice XML is valid: {{ einvoice_missing | join(", ") }}.</div>
+            {% endif %}
+            {% for sid, title, fields in einvoice_sections %}
+            <div id="{{ sid }}" class="{{ card }}">
+                {{ notice_for(sid) }}
+                <h2 class="text-lg font-medium mb-4">E-invoice: {{ title }}</h2>
+                <div class="grid md:grid-cols-2 gap-4">
+                    {% for name, label, kind, hint in fields %}
+                    {{ field(name, label, kind, hint, einvoice_values.get(name), errors.get(name) if posted == "einvoice",
+                             wide=name in ("causale", "vat_reference", "line_description")) }}
+                    {% endfor %}
+                </div>
+                {% if loop.last %}{{ save("Save e-invoice settings") }}{% endif %}
+            </div>
+            {% endfor %}
+        </form>
     </div>
-    {% endfor %}
-    <div class="flex justify-end">
-        <button type="submit" class="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">Save settings</button>
-    </div>
-</form>
+</div>
+
+<script>
+// Highlight the section in view in the sidebar.
+(() => {
+  const links = new Map([...document.querySelectorAll('#settings-nav a[data-section]')].map((a) => [a.dataset.section, a]));
+  const active = ['bg-blue-50', 'text-blue-700', 'font-medium'];
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      links.forEach((a) => a.classList.remove(...active));
+      links.get(entry.target.id)?.classList.add(...active);
+    }
+  }, { rootMargin: '-10% 0px -70% 0px' });
+  links.forEach((_, id) => { const el = document.getElementById(id); if (el) observer.observe(el); });
+})();
+</script>
 {% endblock %}

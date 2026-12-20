@@ -1,113 +1,20 @@
-"""Pages for e-invoice settings (/settings) and drafts (/einvoices)."""
+"""E-invoice draft pages (/einvoices). The e-invoice settings are on /settings (settings_routes.py)."""
 
-import urllib.parse
 import xml.etree.ElementTree as ET
 
 import fastapi
 import httpx
-from fastapi.responses import RedirectResponse, Response
-from pydantic import ValidationError
-from starlette.templating import Jinja2Templates
+from fastapi.responses import Response
 
 import aruba
 import einvoice_service
 import fatturapa_view
 import storage
-from models.einvoice import EInvoiceSettings
+from web import flash as _flash
+from web import redirect as _redirect
+from web import templates
 
 router = fastapi.APIRouter()
-templates = Jinja2Templates(directory="../templates")
-
-# (section, [(field, label, kind, hint)]); kind is text, number or checkbox
-SETTINGS_FORM = [
-    ("Fornitore (you)", [
-        ("supplier_first_name", "First name", "text", ""),
-        ("supplier_last_name", "Last name", "text", ""),
-        ("supplier_vat_country", "VAT country", "text", "IT"),
-        ("supplier_vat_number", "P.IVA", "text", "Digits only, without IT"),
-        ("supplier_tax_code", "Codice fiscale", "text", ""),
-        ("tax_regime", "Regime fiscale", "text", "RF19 = forfettario"),
-        ("supplier_address", "Address", "text", "Street and number"),
-        ("supplier_zip", "CAP", "text", ""),
-        ("supplier_city", "City", "text", ""),
-        ("supplier_province", "Province", "text", "Two letters, e.g. SA"),
-        ("supplier_country", "Country", "text", "IT"),
-        ("supplier_email", "Email", "text", "Optional"),
-    ]),
-    ("Cliente", [
-        ("client_name", "Company name", "text", ""),
-        ("client_vat_country", "Tax ID country", "text", "e.g. US"),
-        ("client_vat_code", "Tax ID", "text", "Without the country prefix"),
-        ("client_address", "Address", "text", ""),
-        ("client_zip", "CAP", "text", "00000 for foreign clients"),
-        ("client_city", "City", "text", ""),
-        ("client_province", "Province", "text", "Leave empty for foreign clients"),
-        ("client_country", "Country", "text", "e.g. US"),
-        ("recipient_code", "Codice destinatario", "text", "XXXXXXX for foreign clients"),
-    ]),
-    ("Documento", [
-        ("number_format", "Number format", "text", "{number}, {yy}, {yyyy}; e.g. FPR {number}/{yy}"),
-        ("next_number", "Next number", "number", "Used by the next new draft"),
-        ("next_number_year", "Next number is for year", "number", "A new year restarts from 1"),
-        ("document_type", "Tipo documento", "text", "TD01 = fattura"),
-        ("line_description", "Line description", "text", "{start}, {end} as dd/mm/yyyy, {month} as mm/yyyy"),
-        ("vat_nature", "Natura IVA", "text", "N2.1 = non soggette, artt. 7-7septies"),
-        ("vat_reference", "Riferimento normativo", "text", "Shown in the VAT summary"),
-        ("reimbursement_vat_nature", "Natura IVA for reimbursement lines", "text", ""),
-        ("causale", "Causale", "text", ""),
-        ("other_data_type", "Altri dati gestionali: tipo dato", "text", "Optional, e.g. INVCONT"),
-        ("stamp_duty", "Marca da bollo (virtual)", "checkbox", ""),
-        ("stamp_duty_amount", "Bollo amount", "number", "2.00"),
-        ("attach_pdf", "Attach the PDF to the XML", "checkbox", ""),
-        ("transmitter_id", "IdTrasmittente", "text", "Aruba PEC: 01879020517"),
-    ]),
-    ("Pagamento", [
-        ("payment_terms", "Condizioni", "text", "TP02 = unica soluzione"),
-        ("payment_method", "Modalità", "text", "MP05 = bonifico"),
-        ("payment_due_days", "Due after (days)", "number", "0 = same day as the invoice"),
-        ("bank_name", "Bank", "text", ""),
-        ("iban", "IBAN", "text", ""),
-        ("bic", "BIC", "text", "Optional"),
-    ]),
-]
-CHECKBOXES = [name for _, fields in SETTINGS_FORM for name, _, kind, _ in fields if kind == "checkbox"]
-
-
-def _redirect(path: str, message: str, kind: str = "ok") -> RedirectResponse:
-    query = urllib.parse.urlencode({"msg": message, "kind": kind})
-    return RedirectResponse(f"{path}?{query}", status_code=303)
-
-
-def _flash(request: fastapi.Request) -> dict | None:
-    message = request.query_params.get("msg")
-    return {"text": message, "kind": request.query_params.get("kind", "ok")} if message else None
-
-
-@router.get("/settings")
-def settings_page(request: fastapi.Request):
-    settings, saved = einvoice_service.current_settings()
-    return templates.TemplateResponse(request, "settings.html", {
-        "form": SETTINGS_FORM, "values": settings.model_dump(), "errors": {}, "saved": saved,
-        "missing": settings.missing_fields(), "flash": _flash(request),
-    })
-
-
-@router.post("/settings")
-async def save_settings(request: fastapi.Request):
-    form = dict(await request.form())
-    for name in CHECKBOXES:
-        form[name] = name in form
-    try:
-        settings = EInvoiceSettings.model_validate(form)
-    except ValidationError as exc:
-        errors = {str(e["loc"][0]): e["msg"] for e in exc.errors()}
-        return templates.TemplateResponse(request, "settings.html", {
-            "form": SETTINGS_FORM, "values": form, "errors": errors, "saved": False, "missing": [],
-            "flash": {"text": "Not saved: fix the highlighted fields", "kind": "error"},
-        }, status_code=400)
-    storage.save_einvoice_settings(settings)
-    return _redirect("/settings", "Settings saved. Drafts keep their XML until you rebuild them.")
-
 
 @router.get("/einvoices")
 def einvoices_page(request: fastapi.Request):

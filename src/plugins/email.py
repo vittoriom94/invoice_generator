@@ -1,4 +1,3 @@
-import base64
 import datetime
 import imaplib
 import os
@@ -8,6 +7,7 @@ from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+import vault
 from config import get_config
 from models.config import EmailConfig, FileWithNameInterface
 from models.requests import InvoicePostData
@@ -62,16 +62,22 @@ Best,
 
     should_send = plugin_config.send
     if should_send:
-        _send_email(msg, plugin_config.email_password_secret)
+        _send_email(msg)
     else:
-        _create_draft(msg, plugin_config.email_password_secret)
+        _create_draft(msg)
 
 
-def _create_draft(msg: MIMEMultipart, password_env: str):
+def _password() -> str:
+    password = vault.get_secret("email_password")
+    if not password:
+        raise RuntimeError("No email password stored: set it on the Settings page")
+    return password
+
+
+def _create_draft(msg: MIMEMultipart):
+    password = _password()
     imap_server = imaplib.IMAP4_SSL("imap.gmail.com")
-    imap_server.login(
-        get_config().employee.email, base64.b64decode(os.getenv(password_env)).decode()
-    )
+    imap_server.login(get_config().employee.email, password)
 
     imap_server.append(
         "[Gmail]/Drafts",
@@ -83,10 +89,9 @@ def _create_draft(msg: MIMEMultipart, password_env: str):
     imap_server.logout()
 
 
-def _send_email(msg: MIMEMultipart, password_env: str):
+def _send_email(msg: MIMEMultipart):
+    password = _password()
     smtp_server = smtplib.SMTP_SSL("smtp.gmail.com", 465)
-    smtp_server.login(
-        get_config().employee.email, base64.b64decode(os.getenv(password_env)).decode()
-    )
+    smtp_server.login(get_config().employee.email, password)
     smtp_server.send_message(msg)
     smtp_server.quit()

@@ -4,8 +4,10 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+import config as app_config
 import einvoice_service
 import storage
+import vault
 from server import app
 from tests.unit.einvoice_fixtures import complete_settings
 
@@ -13,8 +15,6 @@ from tests.unit.einvoice_fixtures import complete_settings
 @pytest.fixture(autouse=True)
 def config(sample_config, monkeypatch):
     sample_config.default_currency = "EUR"
-    monkeypatch.delenv("ARUBA_USERNAME", raising=False)
-    monkeypatch.delenv("ARUBA_PASSWORD", raising=False)
     with patch("einvoice_service.get_config", return_value=sample_config):
         yield
 
@@ -31,6 +31,11 @@ def draft_id(temp_db):
         datetime.date(2026, 12, 31), datetime.date(2026, 12, 1), datetime.date(2026, 12, 31), 6625.0, [])
 
 
+def aruba_on():
+    app_config.save_aruba_settings("u", "demo")
+    vault.set_secret("aruba_password", "p")
+
+
 def form_from(settings):
     data = {k: str(v) for k, v in settings.model_dump().items() if not isinstance(v, bool)}
     data.update({k: "on" for k, v in settings.model_dump().items() if v is True})
@@ -42,11 +47,11 @@ class TestSettingsPage:
     def test_unsaved_settings_are_prefilled_from_config(self, client, temp_db):
         response = client.get("/settings")
         assert response.status_code == 200
-        assert "Not saved yet" in response.text
+        assert "E-invoice settings not saved yet" in response.text
         assert 'value="Acme Corp"' in response.text
 
     def test_save_then_read_back(self, client, temp_db):
-        response = client.post("/settings", data=form_from(complete_settings(attach_pdf=True)))
+        response = client.post("/settings/einvoice", data=form_from(complete_settings(attach_pdf=True)))
         assert response.status_code == 303
         saved = storage.get_einvoice_settings()
         assert saved.supplier_tax_code == "RSSMRA80A01H703X"
@@ -54,7 +59,7 @@ class TestSettingsPage:
         assert saved.stamp_duty is False  # unchecked box
 
     def test_invalid_values_are_shown_and_not_saved(self, client, temp_db):
-        response = client.post("/settings", data={**form_from(complete_settings()), "supplier_zip": "12"})
+        response = client.post("/settings/einvoice", data={**form_from(complete_settings()), "supplier_zip": "12"})
         assert response.status_code == 400
         assert "Not saved" in response.text
         assert storage.get_einvoice_settings() is None
@@ -69,8 +74,7 @@ class TestEInvoicesPage:
         assert f"/einvoices/{draft_id}/check" not in response.text
 
     def test_shows_the_aruba_button_when_configured(self, client, draft_id, monkeypatch):
-        monkeypatch.setenv("ARUBA_USERNAME", "u")
-        monkeypatch.setenv("ARUBA_PASSWORD", "p")
+        aruba_on()
         assert f"/einvoices/{draft_id}/check" in client.get("/einvoices").text
 
     def test_download_xml(self, client, draft_id):
@@ -125,8 +129,7 @@ class TestReviewPage:
         assert "Ready to upload to Aruba" in client.get(f"/einvoices/{draft_id}").text
 
     def test_with_aruba_it_is_ready_only_after_a_passing_check(self, client, draft_id, monkeypatch):
-        monkeypatch.setenv("ARUBA_USERNAME", "u")
-        monkeypatch.setenv("ARUBA_PASSWORD", "p")
+        aruba_on()
         assert "Not ready yet" in client.get(f"/einvoices/{draft_id}").text
         with patch("aruba.check_invoice", AsyncMock(return_value=dict(OK_RESULT))):
             response = client.post(f"/einvoices/{draft_id}/check", data={"back": "review"})
@@ -136,8 +139,7 @@ class TestReviewPage:
         assert "Aruba dry run passed on this exact file" in page
 
     def test_a_check_goes_stale_when_the_xml_changes(self, client, draft_id, monkeypatch):
-        monkeypatch.setenv("ARUBA_USERNAME", "u")
-        monkeypatch.setenv("ARUBA_PASSWORD", "p")
+        aruba_on()
         with patch("aruba.check_invoice", AsyncMock(return_value=dict(OK_RESULT))):
             client.post(f"/einvoices/{draft_id}/check")
         storage.update_draft(draft_id, xml=storage.get_draft(draft_id).xml.replace(b"Acme", b"Acne"))
@@ -145,8 +147,7 @@ class TestReviewPage:
         assert "the XML changed since" in client.get("/einvoices").text
 
     def test_a_failed_check_is_shown(self, client, draft_id, monkeypatch):
-        monkeypatch.setenv("ARUBA_USERNAME", "u")
-        monkeypatch.setenv("ARUBA_PASSWORD", "p")
+        aruba_on()
         failed = {**OK_RESULT, "ok": False, "error_code": "0004", "error_description": "Bad P.IVA"}
         with patch("aruba.check_invoice", AsyncMock(return_value=failed)):
             client.post(f"/einvoices/{draft_id}/check", data={"back": "review"})

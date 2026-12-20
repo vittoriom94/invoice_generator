@@ -107,11 +107,7 @@ def mock_email_plugin():
     plugin.name = "email"
     plugin.enabled = True
     plugin.order = 1
-    plugin.config = EmailConfig(
-        send=False,
-        recipient="employer@example.com",
-        email_password_secret="EMAIL_PASSWORD",
-    )
+    plugin.config = EmailConfig(send=False, recipient="employer@example.com")
     return plugin
 
 
@@ -203,7 +199,16 @@ def reset_config_singleton():
 
 @pytest.fixture
 def temp_db(tmp_path, monkeypatch):
-    """Point the e-invoice SQLite storage at a throwaway file."""
+    """A throwaway SQLite database with the migrations applied, and a fresh encryption key."""
+    from cryptography.fernet import Fernet
+
+    import config
+    import db
+
     path = tmp_path / "test.db"
-    monkeypatch.setenv("DATABASE_PATH", str(path))
-    return path
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{path.as_posix()}")
+    monkeypatch.setenv("CONFIG_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    db.migrate()
+    config.reset()
+    yield path
+    config.reset()

@@ -6,13 +6,15 @@ import httpx
 import pytest
 
 import aruba
+import config
+import storage
+import vault
 
 
 @pytest.fixture(autouse=True)
-def credentials(monkeypatch):
-    monkeypatch.setenv("ARUBA_USERNAME", "user")
-    monkeypatch.setenv("ARUBA_PASSWORD", "secret")
-    monkeypatch.setenv("ARUBA_ENVIRONMENT", "demo")
+def credentials(temp_db):
+    config.save_aruba_settings("user", "demo")
+    vault.set_secret("aruba_password", "secret")
     aruba._token.clear()
     yield
     aruba._token.clear()
@@ -67,12 +69,25 @@ class TestArubaDryRun:
         assert result["ok"] is False
         assert (result["error_code"], result["error_description"]) == ("0094", "IdTrasmittente errato")
 
-    async def test_not_configured(self, monkeypatch):
-        monkeypatch.delenv("ARUBA_PASSWORD")
-        with pytest.raises(aruba.ArubaError):
+    async def test_not_configured_makes_no_request(self):
+        vault.clear("aruba_password")
+        assert not aruba.configured()
+        requests, patched = fake_aruba({"errorCode": "0000"})
+        with patched, pytest.raises(aruba.ArubaError, match="Settings"):
+            await aruba.check_invoice(b"<xml/>")
+        assert requests == []
+
+    async def test_a_password_from_another_key_is_reported(self, monkeypatch):
+        from cryptography.fernet import Fernet
+
+        monkeypatch.setenv("CONFIG_ENCRYPTION_KEY", Fernet.generate_key().decode())
+        with pytest.raises(aruba.ArubaError, match="different CONFIG_ENCRYPTION_KEY"):
             await aruba.check_invoice(b"<xml/>")
 
-    def test_unknown_environment(self, monkeypatch):
-        monkeypatch.setenv("ARUBA_ENVIRONMENT", "staging")
+    def test_signin_sends_the_stored_credentials(self):
+        assert aruba._credentials() == ("user", "secret")
+
+    def test_unknown_environment(self):
+        storage.save_setting("aruba", {"username": "user", "environment": "staging"})
         with pytest.raises(aruba.ArubaError):
             aruba.environment()

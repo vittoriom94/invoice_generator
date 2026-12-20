@@ -2,108 +2,12 @@ import pytest
 from unittest.mock import patch, MagicMock
 from pydantic import ValidationError
 
-from config import get_config
 from models.config import Config, Plugin
 
 
 @pytest.mark.unit
 class TestConfigLoading:
     """Tests for configuration loading"""
-
-    def test_get_config_singleton(self, sample_config):
-        """Test that get_config returns the same instance (singleton pattern)"""
-        valid_config_dict = {
-            "default_currency": "USD",
-            "default_invoice_amount": 5000.00,
-            "employee": {
-                "name": "John",
-                "surname": "Doe",
-                "address": {
-                    "street": "123 Main St",
-                    "city": "New York",
-                    "zip_code": "10001",
-                    "state": "NY",
-                    "country": "USA",
-                },
-                "email": "john.doe@example.com",
-                "phone": "+1234567890",
-                "bank": {
-                    "name": "Test Bank",
-                    "account": "US1234567890123456",
-                    "routing": "TESTBIC123",
-                },
-                "vat_number": "VAT123456",
-            },
-            "employer": {
-                "name": "Jane Smith",
-                "company": "Acme Corp",
-                "address": {
-                    "street": "123 Main St",
-                    "city": "New York",
-                    "zip_code": "10001",
-                    "state": "NY",
-                    "country": "USA",
-                },
-            },
-            "plugins": [],
-        }
-
-        with patch("src.constants.CONFIG", valid_config_dict):
-            # First call
-            config1 = get_config()
-
-            # Second call
-            config2 = get_config()
-
-            # Should be the same instance
-            assert config1 is config2
-
-    def test_get_config_loads_from_constants(self):
-        """Test that get_config loads configuration from constants.CONFIG"""
-        valid_config_dict = {
-            "default_currency": "EUR",
-            "default_invoice_amount": 6000.00,
-            "employee": {
-                "name": "Alice",
-                "surname": "Johnson",
-                "address": {
-                    "street": "456 Elm St",
-                    "city": "Paris",
-                    "zip_code": "75001",
-                    "state": "IDF",
-                    "country": "France",
-                },
-                "email": "alice@example.com",
-                "phone": "+33123456789",
-                "bank": {
-                    "name": "Euro Bank",
-                    "account": "FR1234567890",
-                    "routing": "EUROBIC",
-                },
-                "vat_number": "VATEFR123",
-            },
-            "employer": {
-                "name": "Bob Manager",
-                "company": "Tech Corp",
-                "address": {
-                    "street": "789 Oak St",
-                    "city": "Paris",
-                    "zip_code": "75002",
-                    "state": "IDF",
-                    "country": "France",
-                },
-            },
-            "plugins": [],
-        }
-
-        with patch("config.CONFIG", valid_config_dict):
-            config = get_config()
-
-            assert config.default_currency == "EUR"
-            assert config.default_invoice_amount == 6000.00
-            assert config.employee.name == "Alice"
-            assert config.employee.surname == "Johnson"
-            assert config.employer.company == "Tech Corp"
 
     def test_config_validation_success(self):
         """Test that valid configuration passes validation"""

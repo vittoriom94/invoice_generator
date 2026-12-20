@@ -8,7 +8,7 @@
 <div class="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
     {% if not settings_saved %}E-invoice settings were never saved. {% endif %}
     {% if missing %}Missing: {{ missing | join(", ") }}. {% endif %}
-    <a href="/settings" class="underline">Open settings</a>, then rebuild the drafts.
+    <a href="/settings#einvoice-supplier" class="underline">Open the e-invoice settings</a>, then rebuild the drafts.
 </div>
 {% endif %}
 
@@ -71,6 +71,6 @@
 </div>
 
 {% if not aruba_configured %}
-<p class="mt-6 text-xs text-gray-500 text-center">Set ARUBA_USERNAME and ARUBA_PASSWORD to enable "Check with Aruba (dry run)".</p>
+<p class="mt-6 text-xs text-gray-500 text-center">Add your Aruba username and password in <a href="/settings#passwords" class="underline">Settings</a> to enable "Check with Aruba (dry run)".</p>
 {% endif %}
 {% endblock %}

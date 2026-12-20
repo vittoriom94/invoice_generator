@@ -5,13 +5,13 @@ stays a manual step in the Aruba panel.
 """
 
 import datetime
-import json
 import re
 from decimal import Decimal
 
+import db
 import fatturapa
 import storage
-from config import get_config
+from config import ConfigMissing, get_config
 from models.einvoice import EInvoiceSettings
 
 COUNTRY_CODES = {"usa": "US", "united states": "US", "us": "US", "italy": "IT", "italia": "IT", "it": "IT"}
@@ -25,8 +25,11 @@ def _country(value: str, fallback: str) -> str:
 
 
 def settings_from_config() -> EInvoiceSettings:
-    """First-time defaults, prefilled from config.yml where the fields line up."""
-    cfg = get_config()
+    """First-time defaults, prefilled from the general settings where the fields line up."""
+    try:
+        cfg = get_config()
+    except ConfigMissing:
+        return EInvoiceSettings()
     employee, employer = cfg.employee, cfg.employer
     vat = re.sub(r"^IT", "", employee.vat_number.replace(" ", "").upper())
     account = employee.bank.account.replace(" ", "").upper()
@@ -61,8 +64,12 @@ def _extra_issues(saved: bool) -> list[str]:
     issues = []
     if not saved:
         issues.append("E-invoice settings were never saved: check them on the Settings page, then rebuild")
-    if get_config().default_currency != "EUR":
-        issues.append(f"Amounts are in {get_config().default_currency}; an Italian e-invoice must be in EUR")
+    try:
+        currency = get_config().default_currency
+    except ConfigMissing:
+        currency = "EUR"
+    if currency != "EUR":
+        issues.append(f"Amounts are in {currency}; an Italian e-invoice must be in EUR")
     return issues
 
 
@@ -96,39 +103,31 @@ def create_or_update_draft(
     number, so retries do not burn invoice numbers.
     """
     settings, saved = current_settings()
-    open_draft = storage.find_open_draft(period_start.isoformat(), period_end.isoformat())
+    open_draft = storage.find_open_draft(period_start, period_end)
 
-    with storage.connect() as conn:
+    with db.session() as s:
         if open_draft:
             year, number = open_draft.year, open_draft.number
         else:
             year = invoice_date.year
-            number = storage.reserve_number(conn, settings, year) if saved else _peek_number(conn, settings, year)
+            # Before the settings are saved, take the next free number without moving the counter.
+            number = storage.reserve_number(s, settings, year) if saved else storage.next_free_number(s, settings, year)
 
         result = _build(settings, saved, year=year, number=number, invoice_date=invoice_date,
                         period_start=period_start, period_end=period_end, salary=salary,
                         reimbursements=reimbursements, pdf=pdf, pdf_filename=pdf_filename)
         fields = dict(
             year=year, number=number, display_number=result.display_number,
-            period_start=period_start.isoformat(), period_end=period_end.isoformat(),
-            invoice_date=invoice_date.isoformat(), total=str(result.total),
-            invoice_json=json.dumps({"reimbursements": reimbursements}), salary=str(salary),
+            period_start=period_start, period_end=period_end, invoice_date=invoice_date,
+            total=result.total, salary=fatturapa.money(salary),
+            reimbursements=[[name, float(amount)] for name, amount in reimbursements],
             pdf=pdf, pdf_filename=pdf_filename, filename=result.filename, xml=result.xml,
             issues=result.issues,
         )
         if open_draft:
-            storage.update_draft(open_draft.id, conn, check_result=None, **fields)
+            storage.update_draft(open_draft.id, s, check_result=None, **fields)
             return open_draft.id
-        return storage.insert_draft(conn, **fields)
-
-
-def _peek_number(conn, settings: EInvoiceSettings, year: int) -> int:
-    """Number for a draft made before settings exist: next free one, without moving the counter."""
-    number = settings.next_number if settings.next_number_year == year else 1
-    taken = {r["number"] for r in conn.execute("SELECT number FROM einvoice_drafts WHERE year = ?", (year,))}
-    while number in taken:
-        number += 1
-    return number
+        return storage.insert_draft(s, **fields)
 
 
 def rebuild_draft(draft_id: int) -> bool:
@@ -137,17 +136,13 @@ def rebuild_draft(draft_id: int) -> bool:
     if draft is None or draft.status != "draft":
         return False
     settings, saved = current_settings()
-    stored = json.loads(draft.invoice_json)
     result = _build(
-        settings, saved, year=draft.year, number=draft.number,
-        invoice_date=datetime.date.fromisoformat(draft.invoice_date),
-        period_start=datetime.date.fromisoformat(draft.period_start),
-        period_end=datetime.date.fromisoformat(draft.period_end),
-        salary=float(draft.salary), reimbursements=[tuple(r) for r in stored["reimbursements"]],
-        pdf=draft.pdf, pdf_filename=draft.pdf_filename,
+        settings, saved, year=draft.year, number=draft.number, invoice_date=draft.invoice_date,
+        period_start=draft.period_start, period_end=draft.period_end, salary=draft.salary,
+        reimbursements=[tuple(r) for r in draft.reimbursements], pdf=draft.pdf, pdf_filename=draft.pdf_filename,
     )
     storage.update_draft(
-        draft_id, display_number=result.display_number, total=str(result.total),
+        draft_id, display_number=result.display_number, total=result.total,
         filename=result.filename, xml=result.xml, issues=result.issues, check_result=None,
     )
     return True

@@ -41,7 +41,7 @@ class TestDrafts:
         second = draft_for(12, salary=6625)
         assert first == second
         assert len(storage.list_drafts()) == 1
-        assert storage.get_draft(first).total == "6625.00"
+        assert str(storage.get_draft(first).total) == "6625.00"
         assert storage.get_einvoice_settings().next_number == 13
 
     def test_a_sent_draft_is_never_overwritten(self, temp_db):
@@ -81,7 +81,7 @@ class TestDrafts:
         root = ET.fromstring(draft.xml)
         assert root.find(".//Numero").text == "INV-2026-12"
         assert len(root.findall(".//DettaglioLinee")) == 2
-        assert draft.total == "6667.50"
+        assert str(draft.total) == "6667.50"
 
     def test_sent_drafts_are_not_rebuilt_or_deleted(self, temp_db):
         storage.save_einvoice_settings(complete_settings())
@@ -119,8 +119,8 @@ class TestPlugin:
             cfg.return_value.default_invoice_amount = 6625.0
             await plugin.run(None, sample_invoice_data, b"%PDF", "Invoice.pdf", [])
         [draft] = storage.list_drafts()
-        assert (draft.period_start, draft.period_end) == ("2024-01-01", "2024-01-31")
-        assert draft.total == "6675.00"  # 6625 + the 50.00 reimbursement
+        assert (draft.period_start, draft.period_end) == (D(2024, 1, 1), D(2024, 1, 31))
+        assert str(draft.total) == "6675.00"  # 6625 + the 50.00 reimbursement
         assert "<Descrizione>Office Supplies</Descrizione>" in draft.xml.decode()
 
     async def test_plugin_never_raises(self, temp_db, sample_invoice_data):

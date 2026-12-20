@@ -26,6 +26,8 @@ jobs:
             # Quoted heredoc, not echo "...": inside a double-quoted echo the shell eats the YAML's own
             # double quotes, so zip_code: "10001" and phone: "+39..." reached the server as integers
             # and the config failed validation (422 on generate_invoice).
+            # The app only reads config.yml to fill an empty database on its first start; after that
+            # the Settings page is the source of truth and this step can go.
             cat > config.yml <<'CONFIG_FILE_EOF'
             ${{ secrets.CONFIG_FILE }}
             CONFIG_FILE_EOF

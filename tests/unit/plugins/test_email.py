@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock, AsyncMock
 
 import pytest
 
+import vault
 from models.config import EmailConfig
 from plugins.email import run, _create_draft, _send_email
 
@@ -10,11 +11,7 @@ from plugins.email import run, _create_draft, _send_email
 @pytest.fixture
 def email_config():
     """Fixture for email plugin configuration"""
-    return EmailConfig(
-        send=False,
-        recipient="employer@example.com",
-        email_password_secret="EMAIL_PASSWORD",
-    )
+    return EmailConfig(send=False, recipient="employer@example.com")
 
 
 @pytest.fixture
@@ -287,31 +284,28 @@ class TestCreateDraft:
 
     @patch("plugins.email.get_config")
     @patch("plugins.email.imaplib.IMAP4_SSL")
-    @patch("plugins.email.os.getenv")
-    @patch("plugins.email.base64.b64decode")
-    def test_create_draft_connects_to_imap(
-        self, mock_b64decode, mock_getenv, mock_imap, mock_get_config, sample_config
-    ):
-        """Test that create_draft connects to Gmail IMAP"""
+    def test_create_draft_logs_in_with_the_stored_password(self, mock_imap, mock_get_config, sample_config, temp_db):
         mock_get_config.return_value = sample_config
-        mock_getenv.return_value = "encoded_password"
-        mock_b64decode.return_value = b"decoded_password"
-
+        vault.set_secret("email_password", "app-password")
         mock_imap_instance = MagicMock()
         mock_imap.return_value = mock_imap_instance
-
         msg = MagicMock()
         msg.as_string.return_value = "email content"
 
-        _create_draft(msg, "EMAIL_PASSWORD")
+        _create_draft(msg)
 
-        # Verify IMAP connection
         mock_imap.assert_called_once_with("imap.gmail.com")
-        mock_imap_instance.login.assert_called_once_with(
-            sample_config.employee.email, "decoded_password"
-        )
+        mock_imap_instance.login.assert_called_once_with(sample_config.employee.email, "app-password")
         mock_imap_instance.append.assert_called_once()
         mock_imap_instance.logout.assert_called_once()
+
+    @patch("plugins.email.get_config")
+    @patch("plugins.email.imaplib.IMAP4_SSL")
+    def test_without_a_stored_password_it_fails_before_connecting(self, mock_imap, mock_get_config, sample_config, temp_db):
+        mock_get_config.return_value = sample_config
+        with pytest.raises(RuntimeError, match="No email password"):
+            _create_draft(MagicMock())
+        mock_imap.assert_not_called()
 
 
 @pytest.mark.unit
@@ -320,49 +314,16 @@ class TestSendEmail:
 
     @patch("plugins.email.get_config")
     @patch("plugins.email.smtplib.SMTP_SSL")
-    @patch("plugins.email.os.getenv")
-    @patch("plugins.email.base64.b64decode")
-    def test_send_email_connects_to_smtp(
-        self, mock_b64decode, mock_getenv, mock_smtp, mock_get_config, sample_config
-    ):
-        """Test that send_email connects to Gmail SMTP"""
+    def test_send_email_logs_in_with_the_stored_password(self, mock_smtp, mock_get_config, sample_config, temp_db):
         mock_get_config.return_value = sample_config
-        mock_getenv.return_value = "encoded_password"
-        mock_b64decode.return_value = b"decoded_password"
-
+        vault.set_secret("email_password", "app-password")
         mock_smtp_instance = MagicMock()
         mock_smtp.return_value = mock_smtp_instance
-
         msg = MagicMock()
 
-        _send_email(msg, "EMAIL_PASSWORD")
+        _send_email(msg)
 
-        # Verify SMTP connection
         mock_smtp.assert_called_once_with("smtp.gmail.com", 465)
-        mock_smtp_instance.login.assert_called_once_with(
-            sample_config.employee.email, "decoded_password"
-        )
+        mock_smtp_instance.login.assert_called_once_with(sample_config.employee.email, "app-password")
         mock_smtp_instance.send_message.assert_called_once_with(msg)
         mock_smtp_instance.quit.assert_called_once()
-
-    @patch("plugins.email.get_config")
-    @patch("plugins.email.smtplib.SMTP_SSL")
-    @patch("plugins.email.os.getenv")
-    @patch("plugins.email.base64.b64decode")
-    def test_send_email_uses_correct_password_env(
-        self, mock_b64decode, mock_getenv, mock_smtp, mock_get_config, sample_config
-    ):
-        """Test that send_email uses the correct environment variable for password"""
-        mock_get_config.return_value = sample_config
-        mock_getenv.return_value = "encoded_password"
-        mock_b64decode.return_value = b"decoded_password"
-
-        mock_smtp_instance = MagicMock()
-        mock_smtp.return_value = mock_smtp_instance
-
-        msg = MagicMock()
-
-        _send_email(msg, "CUSTOM_PASSWORD_ENV")
-
-        # Verify correct env variable was accessed
-        mock_getenv.assert_called_once_with("CUSTOM_PASSWORD_ENV")

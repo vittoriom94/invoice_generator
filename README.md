@@ -21,24 +21,44 @@ The application uses:
 
 Just edit `static/js/app.js` and refresh your browser. No npm, no build step!
 
+### Configuration
+
+Everything you configure lives in the database and is edited on the **Settings** page (`/settings`):
+you, the employer, the bank, invoice defaults, plugins, the e-invoice details, and the Aruba and
+email passwords. Each section saves on its own.
+
+Passwords are encrypted with `CONFIG_ENCRYPTION_KEY` and never shown again on the site. If that key
+is lost or changed, the page marks them "unreadable": enter them again.
+
+On the first start with an empty database the app imports `config.yml` once (and the old
+`EMAIL_PASSWORD` / `ARUBA_*` variables, encrypting the passwords). After that the file is ignored.
+
 ### Environment variables
 
-The following environment variables are needed to configure the project
+```
+CONFIG_ENCRYPTION_KEY # Encrypts stored passwords. Make one with:
+                      #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+POSTGRES_PASSWORD     # Docker only: password of the bundled Postgres. Letters and digits only (it goes into a URL)
+DATABASE_URL          # Set by docker-compose.yml. Without it the app uses a SQLite file in data/, handy locally
+WKHTMLTOPDF_PATH      # wkhtmltopdf library path. This needs to be installed on the running machine
+CONFIG_PATH           # Optional, config.yml to import on the first start. Default "../config.yml"
+```
+
+### Database
+
+Postgres in Docker (the `postgres` service, data in the `pgdata` volume), SQLAlchemy models in
+`src/db.py`, migrations with Alembic in `migrations/`. The app runs `alembic upgrade head` on startup.
+To add a migration after changing a model, from the repo root:
 
 ```
-EMAIL_PASSWORD # Your gmail application password, if you want to send emails automatically
-WKHTMLTOPDF_PATH # wkhtmltopdf library path. This needs to be installed on the running machine
-CONFIG_PATH # Optional, your path to config.yml. "../config.yml" will be assumed by default
-DATABASE_PATH # Optional, SQLite file for e-invoice settings and drafts. Default "../data/invoice_generator.db"
-ARUBA_USERNAME, ARUBA_PASSWORD # Optional, enables "Check with Aruba (dry run)" on /einvoices
-ARUBA_ENVIRONMENT # Optional, "production" (default) or "demo"
+uv run alembic revision --autogenerate -m "describe the change"
 ```
 
 ### Italian e-invoices (FatturaPA)
 
-Enable the `einvoice` plugin in `config.yml` and every generated invoice also saves a FatturaPA XML
-draft, listed at `/einvoices`. Fill in your fiscal details once at `/settings` (regime, natura IVA,
-numbering, IBAN, client tax ID...); they are stored in the SQLite database, not in the repository.
+Enable the `einvoice` plugin on the Settings page and every generated invoice also saves a FatturaPA
+XML draft, listed at `/einvoices`. Fill in your fiscal details once in the e-invoice sections of
+Settings (regime, natura IVA, numbering, IBAN, client tax ID...).
 
 From `/einvoices` you can download the XML, rebuild it after changing settings, and validate it with
 Aruba's `dryRun` option, which runs Aruba's checks without sending it to SdI. The app never sends an
@@ -59,10 +79,12 @@ deploy this automatically with github actions.
 
 The action will login into your VPS with an SSH key, clone the project and run it with docker.
 
-Required environment variables for Github Actions settings:
+Required secrets in the GitHub Actions settings:
 
 ```
 ARTIFACT_HOST
 ARTIFACT_USERNAME
 ARTIFACT_SSH_KEY
+ENV_FILE     # written to the server's .env: CONFIG_ENCRYPTION_KEY and POSTGRES_PASSWORD at least
+CONFIG_FILE  # written to config.yml; only read on the first start, to fill an empty database
 ```

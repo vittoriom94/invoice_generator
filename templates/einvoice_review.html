@@ -23,7 +23,7 @@
             <ul class="ml-6 list-disc text-amber-900">{% for issue in d.issues %}<li>{{ issue }}</li>{% endfor %}</ul>
             {% else %}<span class="text-green-700">&#10003;</span> No problems found by the app{% endif %}</li>
         <li>
-            {% if not aruba_configured %}<span class="text-gray-400">&ndash;</span> Aruba check not available: set ARUBA_USERNAME and ARUBA_PASSWORD to enable it
+            {% if not aruba_configured %}<span class="text-gray-400">&ndash;</span> Aruba check not available: add your Aruba username and password in <a href="/settings#passwords" class="underline">Settings</a>
             {% elif check_state == "passed" %}<span class="text-green-700">&#10003;</span> Aruba dry run passed on this exact file ({{ d.check_result.environment }}, {{ d.check_result.checked_at }})
             {% elif check_state == "failed" %}<span class="text-red-700">&#10007;</span> Aruba dry run failed: {{ d.check_result.error_code }} {{ d.check_result.error_description }}
             {% elif check_state == "stale" %}<span class="text-amber-700">!</span> The XML changed after the last Aruba check: run it again

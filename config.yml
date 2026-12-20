@@ -1,3 +1,5 @@
+# Sample configuration. The app imports this file only on its first start with an empty database;
+# after that everything is edited on the Settings page (/settings) and this file is ignored.
 default_currency: "EUR"  # ISO 4217: https://en.wikipedia.org/wiki/ISO_4217
 default_invoice_amount: 1000
 
