@@ -22,20 +22,10 @@ jobs:
           script: |
             cd /home/invoice_generator
             git fetch && git reset --hard origin/main
-            echo "${{ secrets.ENV_FILE }}" > .env
-            # The app's own secrets. ENV_FILE is only still needed on the first start, to import the
-            # old EMAIL_PASSWORD into the database (encrypted); after that it can be deleted.
+            # Everything else is configured on the Settings page and stored in Postgres.
             # tr: a secret set by piping from PowerShell can carry a trailing \r\n
             printf 'CONFIG_ENCRYPTION_KEY=%s\nPOSTGRES_PASSWORD=%s\n' \
               "$(printf '%s' '${{ secrets.CONFIG_ENCRYPTION_KEY }}' | tr -d '\r\n ')" \
-              "$(printf '%s' '${{ secrets.POSTGRES_PASSWORD }}' | tr -d '\r\n ')" >> .env
-            # Quoted heredoc, not echo "...": inside a double-quoted echo the shell eats the YAML's own
-            # double quotes, so zip_code: "10001" and phone: "+39..." reached the server as integers
-            # and the config failed validation (422 on generate_invoice).
-            # The app only reads config.yml to fill an empty database on its first start; after that
-            # the Settings page is the source of truth and this step can go.
-            cat > config.yml <<'CONFIG_FILE_EOF'
-            ${{ secrets.CONFIG_FILE }}
-            CONFIG_FILE_EOF
+              "$(printf '%s' '${{ secrets.POSTGRES_PASSWORD }}' | tr -d '\r\n ')" > .env
             docker compose build --pull
             docker compose up -d --remove-orphans

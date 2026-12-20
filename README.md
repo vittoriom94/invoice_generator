@@ -85,8 +85,8 @@ Required secrets in the GitHub Actions settings:
 ARTIFACT_HOST
 ARTIFACT_USERNAME
 ARTIFACT_SSH_KEY
-CONFIG_ENCRYPTION_KEY  # encrypts stored passwords; keep a copy, a new key means re-entering them
+CONFIG_ENCRYPTION_KEY  # encrypts stored passwords; a new key means re-entering them on Settings
 POSTGRES_PASSWORD      # letters and digits only
-ENV_FILE               # optional, extra .env lines; only needed on the first start to import EMAIL_PASSWORD
-CONFIG_FILE            # optional, written to config.yml; only read on the first start, to fill an empty database
 ```
+
+The deploy writes these two to the server's `.env`; everything else is set on the Settings page.
