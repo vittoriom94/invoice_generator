@@ -46,12 +46,20 @@ CONFIG_PATH           # Optional, config.yml to import on the first start. Defau
 
 ### Database
 
-Postgres in Docker (the `postgres` service, data in the `pgdata` volume), SQLAlchemy models in
+Postgres in Docker (the `postgres` service). Its files are in `data/postgres/` next to the repo
+(gitignored), so they show up on the server like any other folder. SQLAlchemy models in
 `src/db.py`, migrations with Alembic in `migrations/`. The app runs `alembic upgrade head` on startup.
 To add a migration after changing a model, from the repo root:
 
 ```
 uv run alembic revision --autogenerate -m "describe the change"
+```
+
+Backup, on the server (a dump is safe while Postgres runs; copying `data/postgres/` is safe only
+with it stopped):
+
+```
+docker compose exec postgres pg_dump -U invoice invoice > backup.sql
 ```
 
 ### Italian e-invoices (FatturaPA)

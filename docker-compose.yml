@@ -21,14 +21,13 @@ services:
             - POSTGRES_DB=invoice
             - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
         volumes:
-            # settings, encrypted passwords and e-invoice drafts; survives rebuilds and git reset
-            - pgdata:/var/lib/postgresql
+            # settings, encrypted passwords and e-invoice drafts, in a real folder next to the repo
+            # (data/ is gitignored, so git reset leaves it alone). Postgres 18 keeps its files
+            # under /var/lib/postgresql/18/docker, so mount the parent.
+            - ./data/postgres:/var/lib/postgresql
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U invoice -d invoice"]
             interval: 5s
             timeout: 5s
             retries: 10
         # no ports: only the app reaches it
-
-volumes:
-    pgdata:
